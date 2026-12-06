@@ -1337,8 +1337,8 @@
         pengaturan: {
           id: 1,
           nama_usaha: 'PESONA TV',
-          subjudul_struk: 'Layanan TV Kabel Digital',
-          footer_struk: 'Terima kasih atas pembayaran Anda.'
+          subjudul_struk: 'JL. TIKUNGAN MESRAH KARANG LOAR',
+          footer_struk: '081931535559/082132627205'
         }
       }
     };
@@ -1414,8 +1414,8 @@
       state.data.pengaturan = {
         id: 1,
         nama_usaha: 'PESONA TV',
-        subjudul_struk: 'Layanan TV Kabel Digital',
-        footer_struk: 'Terima kasih atas kepercayaan Anda.'
+        subjudul_struk: 'JL. TIKUNGAN MESRAH KARANG LOAR',
+        footer_struk: '081931535559/082132627205'
       };
       invalidateIndexes();
     }
@@ -2817,9 +2817,10 @@
         saveBtn.disabled = true;
 
         const nowIso = new Date().toISOString();
-        const prefix = `STR-${nowIso.slice(0, 7).replace('-', '')}`;
+        const datePart = nowIso.slice(0, 10).replace(/-/g, '');
+        const prefix = `TRX-${datePart}`;
         const existingSeq = state.data.pembayaran.filter(p => (p.no_struk || '').startsWith(prefix)).length + 1;
-        const noStruk = `${prefix}-${String(existingSeq).padStart(3, '0')}-${Math.floor(10 + Math.random() * 89)}`;
+        const noStruk = `${prefix}-${String(existingSeq).padStart(4, '0')}`;
         const collectorId = state.session?.role === 'kasir' ? state.session.id : (cust.penagih_id || null);
 
         const payId = uid('pay');
@@ -2889,39 +2890,102 @@
     // =========================================================================
     // CETAK STRUK THERMAL BLUETOOTH 58MM (ANDROID CHROME PWA & IOS BLUEFY)
     // =========================================================================
-    function buildReceiptLines(payObj) {
-      const cust = state.data.pelanggan.find(c => c.id === payObj.pelanggan_id) || {};
+    function padCenter(str, width = 32) {
+      const s = String(str || '').trim();
+      if (s.length >= width) return s;
+      const left = Math.floor((width - s.length) / 2);
+      return ' '.repeat(left) + s;
+    }
+
+    function padBetween(label, val, width = 32) {
+      const l = String(label || '');
+      const v = String(val || '');
+      const gap = width - l.length - v.length;
+      if (gap >= 1) return l + ' '.repeat(gap) + v;
+      return `${l} ${v}`;
+    }
+
+    function formatReceiptDateTime(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (isNaN(d.getTime())) return '-';
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} ${hh}:${mi}:${ss}`;
+    }
+
+    function getReceiptData(payObj) {
+      const cust = state.indexes.pelangganMap.get(payObj.pelanggan_id) ||
+        state.data.pelanggan.find(c => c.id === payObj.pelanggan_id) || {};
       const cfg = state.data.pengaturan || {};
       const usaha = (cfg.nama_usaha || 'PESONA TV').toUpperCase();
-      const subjudul = cfg.subjudul_struk || 'Layanan TV Kabel';
-      const footer = cfg.footer_struk || 'Terima kasih.';
-      const penagihNama = getPenagihName(payObj.penagih_id);
 
+      const rawAddr = String(cfg.subjudul_struk || '').trim();
+      const alamatUsaha = (!rawAddr || rawAddr === 'Layanan TV Kabel Digital' || rawAddr === 'Layanan TV Kabel')
+        ? 'JL. TIKUNGAN MESRAH KARANG LOAR'
+        : rawAddr.toUpperCase();
+
+      const rawFooter = String(cfg.footer_struk || '').trim();
+      const noLayanan = (!rawFooter || rawFooter.toLowerCase().includes('terima kasih'))
+        ? '081931535559/082132627205'
+        : rawFooter;
+
+      const desaNama = getDesaName(cust.desa_id);
+      const dusunNama = getDusunName(cust.dusun_id);
+      const alamatCust = (dusunNama && dusunNama !== '-' && dusunNama !== desaNama)
+        ? `${desaNama} / ${dusunNama}`
+        : desaNama;
+
+      const bulanTxt = Number(payObj.jumlah_bulan) > 1
+        ? `${payObj.bulan_awal} s/d ${payObj.bulan_akhir}`
+        : (payObj.bulan_awal || '-');
+
+      return {
+        usaha,
+        alamatUsaha,
+        noLayanan,
+        noNota: payObj.no_struk || '-',
+        tanggal: formatReceiptDateTime(payObj.tanggal_bayar),
+        penagih: getPenagihName(payObj.penagih_id),
+        idPlg: cust.kode_pelanggan || '-',
+        nama: cust.nama_pelanggan || '-',
+        alamatCust,
+        paket: `${cust.jumlah_tv || 1} TV`,
+        bulanTxt,
+        durasi: `${payObj.jumlah_bulan || 1} Bulan`,
+        totalBayar: formatRp(payObj.total_bayar)
+      };
+    }
+
+    function buildReceiptLines(payObj) {
+      const r = getReceiptData(payObj);
       const line = '--------------------------------';
-      const periodeTxt = payObj.jumlah_bulan > 1
-        ? `${formatYM(payObj.bulan_awal, true)} - ${formatYM(payObj.bulan_akhir, true)}`
-        : formatYM(payObj.bulan_awal, true);
 
       return [
-        usaha,
-        subjudul,
+        padCenter(r.usaha),
+        padCenter(r.alamatUsaha),
         line,
-        `No Struk : ${payObj.no_struk}`,
-        `Tanggal  : ${formatDateTimeId(payObj.tanggal_bayar)}`,
-        `Penagih  : ${penagihNama}`,
+        padBetween('No. Nota', r.noNota),
+        padBetween('Tanggal', r.tanggal),
+        padBetween('Penagih', r.penagih),
         line,
-        `Pelanggan: ${cust.nama_pelanggan || '-'}`,
-        `Wilayah  : ${getDesaName(cust.desa_id)} / ${getDusunName(cust.dusun_id)}`,
-        `Jml TV   : ${cust.jumlah_tv || 1} TV`,
-        `Periode  : ${periodeTxt}`,
-        `Durasi   : ${payObj.jumlah_bulan} Bulan`,
-        `Tarif/Bln: ${formatRp(payObj.nominal_per_bulan)}`,
+        padBetween('ID Plg', r.idPlg),
+        padBetween('Nama', r.nama),
+        padBetween('Alamat', r.alamatCust),
+        padBetween('Paket', r.paket),
         line,
-        `TOTAL    : ${formatRp(payObj.total_bayar)}`,
-        `Next Tag.: ${formatYM(payObj.tagihan_selanjutnya, true)}`,
+        padBetween('Bulan', r.bulanTxt),
+        padBetween('Durasi', r.durasi),
         line,
-        footer,
-        '',
+        padBetween('TOTAL BAYAR', r.totalBayar),
+        line,
+        padCenter('[ *** LUNAS *** ]'),
+        line,
+        padCenter('No. Layanan PESONA TV:'),
+        padCenter(r.noLayanan),
         ''
       ].join('\n');
     }
@@ -2989,18 +3053,56 @@
       }
 
       try {
-        const text = buildReceiptLines(payObj);
+        const r = getReceiptData(payObj);
+        const line = '--------------------------------';
         const encoder = new TextEncoder();
-        const initBytes = new Uint8Array([0x1B, 0x40]); // ESC @ Reset
-        const centerCmd = new Uint8Array([0x1B, 0x61, 0x00]); // Align Left
-        const bodyBytes = encoder.encode(text + '\n\n');
-        const cutFeed = new Uint8Array([0x1B, 0x64, 0x03]); // Feed 3 lines
 
-        const fullPayload = new Uint8Array(initBytes.length + centerCmd.length + bodyBytes.length + cutFeed.length);
-        fullPayload.set(initBytes, 0);
-        fullPayload.set(centerCmd, initBytes.length);
-        fullPayload.set(bodyBytes, initBytes.length + centerCmd.length);
-        fullPayload.set(cutFeed, initBytes.length + centerCmd.length + bodyBytes.length);
+        const parts = [
+          new Uint8Array([0x1B, 0x40]),             // ESC @ Reset
+          new Uint8Array([0x1B, 0x61, 0x01]),       // Align Center
+          new Uint8Array([0x1B, 0x45, 0x01]),       // Bold On
+          new Uint8Array([0x1D, 0x21, 0x11]),       // Double Width + Height
+          encoder.encode(`${r.usaha}\n`),
+          new Uint8Array([0x1D, 0x21, 0x00]),       // Normal Size
+          new Uint8Array([0x1B, 0x45, 0x00]),       // Bold Off
+          encoder.encode(`${r.alamatUsaha}\n`),
+          new Uint8Array([0x1B, 0x61, 0x00]),       // Align Left
+          encoder.encode(`${line}\n`),
+          encoder.encode(`${padBetween('No. Nota', r.noNota)}\n`),
+          encoder.encode(`${padBetween('Tanggal', r.tanggal)}\n`),
+          encoder.encode(`${padBetween('Penagih', r.penagih)}\n`),
+          encoder.encode(`${line}\n`),
+          encoder.encode(`${padBetween('ID Plg', r.idPlg)}\n`),
+          encoder.encode(`${padBetween('Nama', r.nama)}\n`),
+          encoder.encode(`${padBetween('Alamat', r.alamatCust)}\n`),
+          encoder.encode(`${padBetween('Paket', r.paket)}\n`),
+          encoder.encode(`${line}\n`),
+          encoder.encode(`${padBetween('Bulan', r.bulanTxt)}\n`),
+          encoder.encode(`${padBetween('Durasi', r.durasi)}\n`),
+          encoder.encode(`${line}\n`),
+          new Uint8Array([0x1B, 0x45, 0x01]),       // Bold On
+          new Uint8Array([0x1D, 0x21, 0x01]),       // Double Height
+          encoder.encode(`${padBetween('TOTAL BAYAR', r.totalBayar)}\n`),
+          new Uint8Array([0x1D, 0x21, 0x00]),       // Normal Size
+          new Uint8Array([0x1B, 0x45, 0x00]),       // Bold Off
+          encoder.encode(`${line}\n`),
+          new Uint8Array([0x1B, 0x61, 0x01]),       // Align Center
+          new Uint8Array([0x1B, 0x45, 0x01]),       // Bold On
+          encoder.encode('[ *** LUNAS *** ]\n'),
+          new Uint8Array([0x1B, 0x45, 0x00]),       // Bold Off
+          encoder.encode(`${line}\n`),
+          encoder.encode('No. Layanan PESONA TV:\n'),
+          encoder.encode(`${r.noLayanan}\n\n\n`),
+          new Uint8Array([0x1B, 0x64, 0x02])        // Feed 2 lines
+        ];
+
+        const totalLen = parts.reduce((sum, p) => sum + p.length, 0);
+        const fullPayload = new Uint8Array(totalLen);
+        let offset = 0;
+        for (const p of parts) {
+          fullPayload.set(p, offset);
+          offset += p.length;
+        }
 
         const chunkSize = 20;
         const ch = state.printer.characteristic;
@@ -3023,9 +3125,9 @@
     }
 
     function openReceiptModal(payId) {
-      const payObj = state.data.pembayaran.find(p => p.id === payId);
+      const payObj = state.indexes.pembayaranMap.get(payId) ||
+        state.data.pembayaran.find(p => p.id === payId);
       if (!payObj) return;
-      const cust = state.data.pelanggan.find(c => c.id === payObj.pelanggan_id) || {};
       const receiptText = buildReceiptLines(payObj);
 
       const modalHtml = (
@@ -3044,9 +3146,6 @@
             `</div>` +
             `<div class="modal-footer">` +
               `<button type="button" id="btn-copy-receipt" class="btn btn-outline btn-sm">Salin Teks</button>` +
-              (cust.no_wa
-                ? `<a href="https://wa.me/${escHtml(normalizeWa(cust.no_wa))}?text=${encodeURIComponent(receiptText)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Kirim WA</a>`
-                : '') +
               `<button type="button" id="btn-print-bt-58" class="btn btn-primary btn-sm">Cetak Bluetooth 58mm</button>` +
             `</div>` +
           `</div>` +
@@ -4009,13 +4108,13 @@
                   `<input id="set-usaha" type="text" class="form-control" value="${escHtml(cfg.nama_usaha || 'PESONA TV')}" required />` +
                 `</div>` +
                 `<div class="form-group">` +
-                  `<label class="form-label">Subjudul Struk</label>` +
-                  `<input id="set-subjudul" type="text" class="form-control" value="${escHtml(cfg.subjudul_struk || '')}" />` +
+                  `<label class="form-label">Alamat di Struk</label>` +
+                  `<input id="set-subjudul" type="text" class="form-control" value="${escHtml(cfg.subjudul_struk || 'JL. TIKUNGAN MESRAH KARANG LOAR')}" />` +
                 `</div>` +
               `</div>` +
               `<div class="form-group">` +
-                `<label class="form-label">Catatan Footer Struk</label>` +
-                `<input id="set-footer" type="text" class="form-control" value="${escHtml(cfg.footer_struk || '')}" />` +
+                `<label class="form-label">No. Layanan PESONA TV (Footer Struk)</label>` +
+                `<input id="set-footer" type="text" class="form-control" value="${escHtml(cfg.footer_struk || '081931535559/082132627205')}" />` +
               `</div>` +
               `<button type="submit" id="btn-save-struk" class="btn btn-primary btn-sm">Simpan Pengaturan Struk</button>` +
             `</form>` +
