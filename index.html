@@ -3212,9 +3212,6 @@
               `<div class="info-callout" style="margin-bottom:14px;">` +
                 `Unggah file <strong>.xlsx, .xls, atau .csv</strong> (hasil export Google Sheets / Excel).<br>` +
                 `Jika nama Desa/Dusun belum ada di sistem, sistem akan otomatis mendaftarkannya saat import.` +
-                `Unggah file <strong>.xlsx, .xls, atau .csv</strong> sesuai template (sheet <strong>Pelanggan</strong>).<br>` +
-                `Kolom: <code>ID_Pelanggan</code>, <code>Nama_Pelanggan</code>, <code>Desa</code>, <code>Dusun</code>, <code>Nomor_HP</code>, <code>Patokan</code>, <code>Status_Aktif</code>, <code>Awal_Pasang</code>, <code>Mulai_Tagihan</code>, <code>Nama_Kolektor</code>, <code>Total_Tunggakan</code>, <code>Keterangan</code> (nominal tarif), <code>Jumlah_TV</code>.<br>` +
-                `Desa, Dusun, dan Kolektor yang belum terdaftar akan otomatis dibuat saat import.` +
               `</div>` +
               `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">` +
                 `<button type="button" id="btn-dl-template" class="btn btn-soft btn-sm">Download Template Excel (.xlsx)</button>` +
@@ -3250,72 +3247,13 @@
             mulai_tagihan: currentYM,
             penagih: state.data.penagih[0]?.nama || 'Budi Santoso',
             status_aktif: 'aktif'
-            ID_Pelanggan: 'PLG-0001',
-            Nama_Pelanggan: 'MUHALLI',
-            Desa: state.data.desa[0]?.nama_desa || 'SAMBAKATI',
-            Dusun: state.data.dusun[0]?.nama_dusun || '-',
-            Nomor_HP: '081233481593',
-            Patokan: 'UTARA MASJID',
-            Status_Aktif: 'Aktif',
-            Awal_Pasang: '15/09/2018',
-            Mulai_Tagihan: currentYM,
-            Nama_Kolektor: state.data.penagih[0]?.nama || 'MO ARIP',
-            Total_Tunggakan: 0,
-            Keterangan: 30000,
-            Jumlah_TV: 1
-          },
-          {
-            ID_Pelanggan: 'PLG-0002',
-            Nama_Pelanggan: 'HAIRUL',
-            Desa: state.data.desa[0]?.nama_desa || 'SAMBAKATI',
-            Dusun: state.data.dusun[0]?.nama_dusun || 'BINTENG BARAT',
-            Nomor_HP: '085230255097',
-            Patokan: '-',
-            Status_Aktif: 'Aktif',
-            Awal_Pasang: '13/09/2018',
-            Mulai_Tagihan: currentYM,
-            Nama_Kolektor: state.data.penagih[0]?.nama || 'MO ARIP',
-            Total_Tunggakan: 0,
-            Keterangan: 45000,
-            Jumlah_TV: 2
           }
         ];
         const ws = XLSX.utils.json_to_sheet(sample);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'TemplatePelanggan');
         XLSX.writeFile(wb, 'Template-Import-PESONA-TV.xlsx');
-        XLSX.utils.book_append_sheet(wb, ws, 'Pelanggan');
-        XLSX.writeFile(wb, 'Template-Pelanggan-PESONA-TV.xlsx');
       };
-
-      function normalizeMulaiTagihan(val) {
-        if (typeof val === 'number' && window.XLSX && XLSX.SSF) {
-          const d = XLSX.SSF.parse_date_code(val);
-          if (d && d.y && d.m) return `${d.y}-${String(d.m).padStart(2, '0')}`;
-        }
-        const s = String(val || '').trim().replace(/\//g, '-');
-        const ymMatch = s.match(/^(\d{4})-(\d{1,2})/);
-        if (ymMatch) return `${ymMatch[1]}-${String(ymMatch[2]).padStart(2, '0')}`;
-        return currentYM;
-      }
-
-      function parseTarifFromExcel(ketRaw, jenisRaw, tv) {
-        const ketStr = String(ketRaw ?? '').trim();
-        const digits = ketStr.replace(/[^\d]/g, '');
-        const numVal = digits ? parseInt(digits, 10) : 0;
-
-        if (numVal > 0) {
-          const nominalLama = hitungTarif('lama', tv);
-          const nominalBaru = hitungTarif('baru', tv);
-          if (numVal === nominalLama) return { jenisTarif: 'lama', nominal: numVal };
-          if (numVal === nominalBaru) return { jenisTarif: 'baru', nominal: numVal };
-          return { jenisTarif: numVal <= nominalLama ? 'lama' : 'baru', nominal: numVal };
-        }
-
-        const mergedTxt = `${ketStr} ${String(jenisRaw || '')}`.toLowerCase();
-        const jenisTarif = mergedTxt.includes('lama') ? 'lama' : 'baru';
-        return { jenisTarif, nominal: hitungTarif(jenisTarif, tv) };
-      }
 
       document.getElementById('import-file-input').onchange = (e) => {
         const file = e.target.files?.[0];
@@ -3325,17 +3263,7 @@
           try {
             const wb = XLSX.read(ev.target.result, { type: 'array' });
             const sheet = wb.Sheets[wb.SheetNames[0]];
-            const targetSheetName =
-              wb.SheetNames.find(n => n.trim().toLowerCase() === 'pelanggan') ||
-              wb.SheetNames[0];
-            const sheet = wb.Sheets[targetSheetName];
             const rawJson = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-
-            const existingCodes = new Set(
-              state.data.pelanggan.map(c => String(c.kode_pelanggan || '').trim().toLowerCase()).filter(Boolean)
-            );
-            const seenInFile = new Set();
-
             parsedRows = rawJson.map(r => {
               const lowerMap = {};
               Object.keys(r).forEach(k => { lowerMap[k.trim().toLowerCase()] = r[k]; });
@@ -3351,60 +3279,24 @@
               if (!/^\d{4}-\d{2}$/.test(mulai)) mulai = currentYM;
               const penagihNama = String(lowerMap.penagih || '').trim();
               const statusRaw = String(lowerMap.status_aktif ?? 'aktif').toLowerCase();
-
-              const kode = String(lowerMap.id_pelanggan ?? lowerMap.kode_pelanggan ?? '').trim();
-              const nama = String(lowerMap.nama_pelanggan ?? lowerMap.nama ?? '').trim();
-              const desa = String(lowerMap.desa ?? '').trim();
-              const dusunRaw = String(lowerMap.dusun ?? '').trim();
-              const dusun = dusunRaw || '-';
-              const wa = String(lowerMap.nomor_hp ?? lowerMap.no_hp ?? lowerMap.no_wa ?? lowerMap.wa ?? '').trim() || '-';
-              const patokanRaw = String(lowerMap.patokan ?? '').trim();
-              const patokan = patokanRaw === '-' ? '' : patokanRaw;
-              const tv = Math.max(1, Math.min(6, parseInt(lowerMap.jumlah_tv ?? lowerMap.tv ?? 1, 10) || 1));
-
-              const { jenisTarif, nominal } = parseTarifFromExcel(
-                lowerMap.keterangan,
-                lowerMap.jenis_tarif,
-                tv
-              );
-
-              const mulai = normalizeMulaiTagihan(lowerMap.mulai_tagihan);
-              const penagihNama = String(lowerMap.nama_kolektor ?? lowerMap.penagih ?? '').trim();
-              const statusRaw = String(lowerMap.status_aktif ?? 'aktif').trim().toLowerCase();
               const aktif = !(statusRaw === 'false' || statusRaw === '0' || statusRaw.includes('non') || statusRaw.includes('tidak'));
 
               return { nama, desa, dusun, wa, patokan, tv, jenisTarif, mulai, penagihNama, aktif };
             }).filter(r => r.nama && r.desa && r.dusun);
-              return { kode, nama, desa, dusun, wa, patokan, tv, jenisTarif, nominal, mulai, penagihNama, aktif };
-            }).filter(r => {
-              if (!r.nama || !r.desa) return false;
-              if (r.kode) {
-                const kLow = r.kode.toLowerCase();
-                if (existingCodes.has(kLow) || seenInFile.has(kLow)) return false;
-                seenInFile.add(kLow);
-              }
-              return true;
-            });
 
             const area = document.getElementById('import-preview-area');
             if (parsedRows.length === 0) {
               area.innerHTML = '<div class="empty-state">Tidak ditemukan baris valid (wajib memiliki kolom nama_pelanggan, desa, dusun).</div>';
-              area.innerHTML = '<div class="empty-state">Tidak ditemukan baris baru yang valid (pastikan ada sheet Pelanggan dengan kolom Nama_Pelanggan & Desa, serta ID_Pelanggan belum terdaftar).</div>';
               document.getElementById('imp-proses').disabled = true;
               return;
             }
             area.innerHTML = (
               `<div style="margin-bottom:8px;font-weight:700;font-size:12.5px;">Siap diimport: ${parsedRows.length} baris pelanggan</div>` +
-              `<div style="margin-bottom:8px;font-weight:700;font-size:12.5px;">Sheet: ${escHtml(targetSheetName)} • Siap diimport: ${parsedRows.length} baris pelanggan</div>` +
               `<div class="table-wrap" style="max-height:250px;">` +
                 `<table><thead><tr><th>Nama</th><th>Desa / Dusun</th><th>WA</th><th>TV</th><th>Tarif</th><th>Mulai</th><th>Status</th></tr></thead>` +
                 `<tbody>${parsedRows.slice(0, 20).map(r => (
                   `<tr><td>${escHtml(r.nama)}</td><td>${escHtml(r.desa)} / ${escHtml(r.dusun)}</td><td>${escHtml(r.wa)}</td>` +
                   `<td>${r.tv}</td><td>${r.jenisTarif} (${formatRp(hitungTarif(r.jenisTarif, r.tv))})</td><td>${escHtml(r.mulai)}</td><td>${r.aktif ? 'Aktif' : 'Non-Aktif'}</td></tr>`
-                `<table><thead><tr><th>ID</th><th>Nama</th><th>Desa / Dusun</th><th>No HP</th><th>TV</th><th>Tarif</th><th>Mulai</th><th>Kolektor</th><th>Status</th></tr></thead>` +
-                `<tbody>${parsedRows.slice(0, 30).map(r => (
-                  `<tr><td>${escHtml(r.kode || '(Auto)')}</td><td>${escHtml(r.nama)}</td><td>${escHtml(r.desa)} / ${escHtml(r.dusun)}</td><td>${escHtml(r.wa)}</td>` +
-                  `<td>${r.tv}</td><td>${r.jenisTarif === 'lama' ? 'Lama' : 'Baru'} (${formatRp(r.nominal)})</td><td>${escHtml(r.mulai)}</td><td>${escHtml(r.penagihNama || '-')}</td><td>${r.aktif ? 'Aktif' : 'Non-Aktif'}</td></tr>`
                 )).join('')}</tbody></table>` +
               `</div>`
             );
@@ -3422,80 +3314,32 @@
         btn.disabled = true;
 
         try {
-          const newPenagihs = [];
           const newDesas = [];
           const newDusuns = [];
           const newCusts = [];
           let seq = state.data.pelanggan.length + 1;
 
-          const usedUsernames = new Set(
-            state.data.penagih.map(p => String(p.username || '').toLowerCase())
-          );
-
-          function makeUniqueUsername(nama) {
-            const base = nama.toLowerCase().replace(/[^a-z0-9]/g, '') || 'kolektor';
-            let cand = base;
-            let idx = 1;
-            while (usedUsernames.has(cand)) {
-              cand = `${base}${idx++}`;
-            }
-            usedUsernames.add(cand);
-            return cand;
-          }
-
           for (const r of parsedRows) {
             let desaObj = state.data.desa.find(d => d.nama_desa.toLowerCase() === r.desa.toLowerCase()) ||
-            let penagihObj = null;
-            if (r.penagihNama && r.penagihNama !== '-') {
-              penagihObj =
-                state.data.penagih.find(p => p.nama.toLowerCase() === r.penagihNama.toLowerCase()) ||
-                newPenagihs.find(p => p.nama.toLowerCase() === r.penagihNama.toLowerCase());
-              if (!penagihObj) {
-                penagihObj = {
-                  id: uid(),
-                  nama: r.penagihNama,
-                  username: makeUniqueUsername(r.penagihNama),
-                  password: '123',
-                  no_hp: '',
-                  aktif: true
-                };
-                newPenagihs.push(penagihObj);
-              }
-            }
-
-            let desaObj =
-              state.data.desa.find(d => d.nama_desa.toLowerCase() === r.desa.toLowerCase()) ||
               newDesas.find(d => d.nama_desa.toLowerCase() === r.desa.toLowerCase());
             if (!desaObj) {
               desaObj = { id: uid('des'), nama_desa: r.desa, default_penagih_id: state.data.penagih[0]?.id || null };
-              desaObj = {
-                id: uid(),
-                nama_desa: r.desa,
-                default_penagih_id: penagihObj?.id || state.data.penagih[0]?.id || null
-              };
               newDesas.push(desaObj);
             }
 
             let dusunObj = state.data.dusun.find(du => du.desa_id === desaObj.id && du.nama_dusun.toLowerCase() === r.dusun.toLowerCase()) ||
-            let dusunObj =
-              state.data.dusun.find(du => du.desa_id === desaObj.id && du.nama_dusun.toLowerCase() === r.dusun.toLowerCase()) ||
               newDusuns.find(du => du.desa_id === desaObj.id && du.nama_dusun.toLowerCase() === r.dusun.toLowerCase());
             if (!dusunObj) {
               dusunObj = { id: uid('dus'), desa_id: desaObj.id, nama_dusun: r.dusun };
-              dusunObj = { id: uid(), desa_id: desaObj.id, nama_dusun: r.dusun };
               newDusuns.push(dusunObj);
             }
 
             const matchedPenagih = state.data.penagih.find(p => p.nama.toLowerCase() === r.penagihNama.toLowerCase());
             const penagihId = matchedPenagih?.id || desaObj.default_penagih_id || state.data.penagih[0]?.id || null;
-            const penagihId = penagihObj?.id || desaObj.default_penagih_id || state.data.penagih[0]?.id || null;
-            const autoKode = `PLG-${String(seq++).padStart(4, '0')}`;
 
             newCusts.push({
               id: uid('pel'),
               kode_pelanggan: `PTV-${String(seq++).padStart(3, '0')}-${Math.floor(10 + Math.random() * 89)}`,
-              id: uid(),
-              kode_pelanggan: r.kode || autoKode,
               nama_pelanggan: r.nama,
               desa_id: desaObj.id,
               dusun_id: dusunObj.id,
@@ -3504,7 +3348,6 @@
               jumlah_tv: r.tv,
               jenis_tarif: r.jenisTarif,
               nominal_tagihan: hitungTarif(r.jenisTarif, r.tv),
-              nominal_tagihan: r.nominal,
               mulai_tagihan: r.mulai,
               penagih_id: penagihId,
               status_aktif: r.aktif
@@ -3512,10 +3355,6 @@
           }
 
           if (!IS_PREVIEW && state.supabase) {
-            if (newPenagihs.length) {
-              const { error } = await state.supabase.from('penagih').insert(newPenagihs);
-              if (error) throw error;
-            }
             if (newDesas.length) {
               const { error } = await state.supabase.from('desa').insert(newDesas);
               if (error) throw error;
@@ -3526,24 +3365,15 @@
             }
             if (newCusts.length) {
               const { error } = await state.supabase.from('pelanggan').insert(newCusts);
-            for (let i = 0; i < newCusts.length; i += 200) {
-              const chunk = newCusts.slice(i, i + 200);
-              const { error } = await state.supabase.from('pelanggan').insert(chunk);
               if (error) throw error;
             }
           }
 
-          state.data.penagih.push(...newPenagihs);
           state.data.desa.push(...newDesas);
           state.data.dusun.push(...newDusuns);
           state.data.pelanggan.push(...newCusts);
           closeModal();
           showToast(`${newCusts.length} pelanggan berhasil diimport!`, 'success');
-          showToast(
-            `${newCusts.length} pelanggan berhasil diimport!` +
-            (newPenagihs.length ? ` (${newPenagihs.length} kolektor baru ditambahkan, password default: 123)` : ''),
-            'success'
-          );
           renderApp();
         } catch (err) {
           console.error(err);
