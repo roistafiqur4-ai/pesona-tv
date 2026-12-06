@@ -82,6 +82,10 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    button, input, select, textarea, a {
+      touch-action: manipulation;
+    }
+
     body {
       margin: 0;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -99,6 +103,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      contain: layout style;
     }
 
     .hidden {
@@ -482,9 +487,12 @@
       flex: 1;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
       padding: 18px;
       padding-bottom: 36px;
       min-width: 0;
+      contain: layout style;
     }
 
     /* Bottom Navigation Bar (Mobile) */
@@ -497,6 +505,30 @@
     }
 
     @media (max-width: 820px) {
+      /* Matikan backdrop-filter blur di layar HP agar GPU tidak re-blur setiap frame scroll/pindah menu */
+      .glass-card,
+      .glass-strong,
+      .topbar,
+      .bottom-nav {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        transition: none !important;
+      }
+
+      .glass-card {
+        background: var(--glass-bg-strong);
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+      }
+
+      .glass-item {
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+        transition: none !important;
+      }
+
+      .btn, .bottom-nav-item, .icon-btn {
+        transition: none !important;
+      }
+
       .cust-desktop-table {
         display: none;
       }
@@ -516,25 +548,24 @@
       }
 
       .main-scroll {
-        padding: 14px 12px 92px;
+        padding: 12px 10px 88px;
       }
 
       .bottom-nav {
         display: flex;
         position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: 12px;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
         z-index: 30;
         padding: 6px;
-        border-radius: 20px;
+        border-radius: 18px;
         background: var(--glass-bg-strong);
-        backdrop-filter: blur(22px);
-        -webkit-backdrop-filter: blur(22px);
         border: 1px solid var(--glass-border);
-        box-shadow: 0 14px 35px -8px rgba(15, 23, 42, 0.25);
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
         justify-content: space-around;
         gap: 4px;
+        transform: translateZ(0);
       }
 
       .bottom-nav-item {
@@ -1287,12 +1318,14 @@
       },
       cache: {
         dashKey: '',
-        dashMetrics: null
+        dashMetrics: null,
+        navRoleKey: '',
+        paneKeys: {}
       },
       limits: {
-        dashTunggakan: 50,
-        penagihan: 50,
-        pelanggan: 50
+        dashTunggakan: 25,
+        penagihan: 25,
+        pelanggan: 25
       },
       data: {
         penagih: [],
@@ -1425,11 +1458,17 @@
       return `${y}-${String(m + 1).padStart(2, '0')}`;
     }
 
+    const ymFormatCache = new Map();
     function formatYM(ym, short = false) {
       if (!ym || !ym.includes('-')) return '-';
+      const key = (short ? 'S|' : 'L|') + ym;
+      let hit = ymFormatCache.get(key);
+      if (hit) return hit;
       const [y, m] = ym.split('-').map(Number);
       const list = short ? BULAN_SHORT : BULAN_ID;
-      return `${list[(m - 1) % 12] || '-'} ${y}`;
+      hit = `${list[(m - 1) % 12] || '-'} ${y}`;
+      ymFormatCache.set(key, hit);
+      return hit;
     }
 
     function ymFromIso(isoStr) {
@@ -1449,16 +1488,29 @@
       });
     }
 
+    const monthRangeCache = new Map();
     function getMonthRange(startYM, endYM) {
       if (!startYM || !endYM || startYM > endYM) return [];
+      const key = `${startYM}|${endYM}`;
+      const cached = monthRangeCache.get(key);
+      if (cached) return cached;
+
+      const [sy, sm] = startYM.split('-').map(Number);
+      const [ey, em] = endYM.split('-').map(Number);
+      if (!sy || !sm || !ey || !em) return [];
+
+      let startIdx = sy * 12 + (sm - 1);
+      const endIdx = ey * 12 + (em - 1);
       const res = [];
-      let cur = startYM;
       let guard = 0;
-      while (cur <= endYM && guard < 120) {
-        res.push(cur);
-        cur = shiftMonth(cur, 1);
+      while (startIdx <= endIdx && guard < 120) {
+        const y = Math.floor(startIdx / 12);
+        const m = (startIdx % 12) + 1;
+        res.push(`${y}-${m < 10 ? '0' + m : m}`);
+        startIdx++;
         guard++;
       }
+      monthRangeCache.set(key, res);
       return res;
     }
 
@@ -1782,6 +1834,10 @@
       safeStorageRemove('pesona_preview_session');
       state.session = null;
       state.activeMenu = 'dashboard';
+      state.cache.navRoleKey = '';
+      state.cache.paneKeys = {};
+      const mc = document.getElementById('main-content');
+      if (mc) mc.innerHTML = '';
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-view').classList.remove('hidden');
       showToast('Anda telah keluar', 'info');
@@ -1794,6 +1850,7 @@
       state.dataVersion++;
       state.cache.dashKey = '';
       state.cache.dashMetrics = null;
+      state.cache.paneKeys = {};
 
       const desaMap = new Map();
       for (const d of state.data.desa) desaMap.set(d.id, d);
@@ -1805,7 +1862,12 @@
       for (const p of state.data.penagih) penagihMap.set(p.id, p);
 
       const pelangganMap = new Map();
-      for (const c of state.data.pelanggan) pelangganMap.set(c.id, c);
+      for (const c of state.data.pelanggan) {
+        const dName = desaMap.get(c.desa_id)?.nama_desa || '';
+        const duName = dusunMap.get(c.dusun_id)?.nama_dusun || '';
+        c._searchHay = `${c.nama_pelanggan || ''} ${c.kode_pelanggan || ''} ${c.no_wa || ''} ${c.patokan || ''} ${dName} ${duName}`.toLowerCase();
+        pelangganMap.set(c.id, c);
+      }
 
       const pembayaranMap = new Map();
       for (const pay of state.data.pembayaran) pembayaranMap.set(pay.id, pay);
@@ -1831,6 +1893,10 @@
         paidByCustMonth,
         paidPeriodsByCust
       };
+    }
+
+    function getBatchSize() {
+      return window.matchMedia('(max-width: 820px)').matches ? 25 : 50;
     }
 
     function getDesaName(desaId) {
@@ -1908,29 +1974,39 @@
       const menus = getMenuDefinitions();
       const sidebarNav = document.getElementById('sidebar-nav');
       const bottomNav = document.getElementById('bottom-nav');
+      const roleKey = `${state.session?.role || ''}|${menus.length}`;
 
-      sidebarNav.innerHTML = menus.map(m => (
-        `<button type="button" class="nav-item ${state.activeMenu === m.id ? 'active' : ''}" data-menu="${m.id}">` +
-        `${m.icon}<span>${m.label}</span></button>`
-      )).join('');
+      if (state.cache.navRoleKey !== roleKey) {
+        state.cache.navRoleKey = roleKey;
+        sidebarNav.innerHTML = menus.map(m => (
+          `<button type="button" class="nav-item" data-menu="${m.id}">` +
+          `${m.icon}<span>${m.label}</span></button>`
+        )).join('');
 
-      bottomNav.innerHTML = menus.map(m => (
-        `<button type="button" class="bottom-nav-item ${state.activeMenu === m.id ? 'active' : ''}" data-menu="${m.id}">` +
-        `${m.icon}<span>${m.label}</span></button>`
-      )).join('');
+        bottomNav.innerHTML = menus.map(m => (
+          `<button type="button" class="bottom-nav-item" data-menu="${m.id}">` +
+          `${m.icon}<span>${m.label}</span></button>`
+        )).join('');
 
-      document.querySelectorAll('[data-menu]').forEach(btn => {
-        btn.onclick = () => {
+        const onNavClick = (e) => {
+          const btn = e.target.closest('[data-menu]');
+          if (!btn) return;
           const nextMenu = btn.getAttribute('data-menu');
-          if (nextMenu === state.activeMenu) return;
+          if (!nextMenu || nextMenu === state.activeMenu) return;
           state.activeMenu = nextMenu;
-          state.limits.penagihan = 50;
-          state.limits.pelanggan = 50;
-          state.limits.dashTunggakan = 50;
           const scroller = document.getElementById('main-content');
           if (scroller) scroller.scrollTop = 0;
           renderApp();
         };
+        sidebarNav.onclick = onNavClick;
+        bottomNav.onclick = onNavClick;
+      }
+
+      sidebarNav.querySelectorAll('[data-menu]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-menu') === state.activeMenu);
+      });
+      bottomNav.querySelectorAll('[data-menu]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-menu') === state.activeMenu);
       });
 
       document.getElementById('sidebar-user-name').textContent = state.session?.nama || '-';
@@ -1995,20 +2071,44 @@
       if (ySel) ySel.onchange = onChange;
     }
 
-    function renderApp() {
+    function renderApp(forceRebuild = false) {
       if (!state.session) return;
       renderNavigation();
-      const container = document.getElementById('main-content');
-      if (state.activeMenu === 'dashboard') {
-        renderDashboard(container);
-      } else if (state.activeMenu === 'penagihan') {
-        renderPenagihan(container);
-      } else if (state.activeMenu === 'pelanggan' && state.session.role === 'admin') {
-        renderPelangganPage(container);
-      } else if (state.activeMenu === 'pengaturan' && state.session.role === 'admin') {
-        renderPengaturanPage(container);
-      } else {
-        renderDashboard(container);
+      const root = document.getElementById('main-content');
+      const menuIds = ['dashboard', 'penagihan', 'pelanggan', 'pengaturan'];
+
+      // Siapkan 4 pane persisten sekali agar pindah tab instan (tinggal toggle hidden)
+      if (!root.querySelector('#pane-dashboard')) {
+        root.innerHTML = menuIds.map(id => `<div id="pane-${id}" class="hidden"></div>`).join('');
+        state.cache.paneKeys = {};
+      }
+
+      const activeId = (state.session.role !== 'admin' && (state.activeMenu === 'pelanggan' || state.activeMenu === 'pengaturan'))
+        ? 'dashboard'
+        : state.activeMenu;
+
+      for (const id of menuIds) {
+        const el = document.getElementById(`pane-${id}`);
+        if (el) el.classList.toggle('hidden', id !== activeId);
+      }
+
+      const paneEl = document.getElementById(`pane-${activeId}`);
+      if (!paneEl) return;
+
+      const expectedKey = `${state.dataVersion}|${state.selectedYM}|${state.session.role}|${state.session.id}`;
+      if (!forceRebuild && state.cache.paneKeys[activeId] === expectedKey) {
+        return; // Instan 0ms: DOM tab ini masih mutakhir
+      }
+
+      state.cache.paneKeys[activeId] = expectedKey;
+      if (activeId === 'dashboard') {
+        renderDashboard(paneEl);
+      } else if (activeId === 'penagihan') {
+        renderPenagihan(paneEl);
+      } else if (activeId === 'pelanggan') {
+        renderPelangganPage(paneEl);
+      } else if (activeId === 'pengaturan') {
+        renderPengaturanPage(paneEl);
       }
     }
 
@@ -2417,15 +2517,7 @@
         if (state.filters.status === 'sudah' && !paidDet) return false;
 
         if (q) {
-          const hay = [
-            c.nama_pelanggan,
-            c.kode_pelanggan,
-            c.no_wa,
-            c.patokan,
-            getDesaName(c.desa_id),
-            getDusunName(c.dusun_id)
-          ].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
+          if (!c._searchHay || !c._searchHay.includes(q)) return false;
         }
         return true;
       });
@@ -2984,11 +3076,7 @@
         if (state.filters.custStatus === 'aktif' && !c.status_aktif) return false;
         if (state.filters.custStatus === 'nonaktif' && c.status_aktif) return false;
         if (q) {
-          const hay = [
-            c.nama_pelanggan, c.kode_pelanggan, c.no_wa, c.patokan,
-            getDesaName(c.desa_id), getDusunName(c.dusun_id)
-          ].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
+          if (!c._searchHay || !c._searchHay.includes(q)) return false;
         }
         return true;
       });
