@@ -108,18 +108,27 @@
     /* Glassmorphism Utilities */
     .glass-card {
       background: var(--glass-bg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
       border-radius: var(--radius-lg);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    /* Ringan tanpa backdrop-filter agar scroll ribuan kartu di HP tetap 60fps */
+    .glass-item {
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+      border-radius: var(--radius-lg);
+      transition: border-color 0.15s ease;
     }
 
     .glass-strong {
       background: var(--glass-bg-strong);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
     }
@@ -1266,6 +1275,25 @@
         custPenagihId: 'semua',
         custStatus: 'semua'
       },
+      dataVersion: 0,
+      indexes: {
+        desaMap: new Map(),
+        dusunMap: new Map(),
+        penagihMap: new Map(),
+        pelangganMap: new Map(),
+        pembayaranMap: new Map(),
+        paidByCustMonth: new Map(),
+        paidPeriodsByCust: new Map()
+      },
+      cache: {
+        dashKey: '',
+        dashMetrics: null
+      },
+      limits: {
+        dashTunggakan: 50,
+        penagihan: 50,
+        pelanggan: 50
+      },
       data: {
         penagih: [],
         desa: [],
@@ -1356,6 +1384,7 @@
         subjudul_struk: 'Layanan TV Kabel Digital',
         footer_struk: 'Terima kasih atas kepercayaan Anda.'
       };
+      invalidateIndexes();
     }
 
     // =========================================================================
@@ -1572,6 +1601,7 @@
         state.data.pembayaran = payData;
         state.data.pembayaran_detail = detData;
         if (resSet.data) state.data.pengaturan = resSet.data;
+        invalidateIndexes();
 
         if (!silent) showToast('Data berhasil disegarkan dari Supabase', 'success');
         renderApp();
@@ -1758,21 +1788,61 @@
     }
 
     // =========================================================================
-    // KALKULASI OPERASIONAL & HELPER DOMAIN
+    // KALKULASI OPERASIONAL, INDEKS O(1) & HELPER DOMAIN
     // =========================================================================
+    function invalidateIndexes() {
+      state.dataVersion++;
+      state.cache.dashKey = '';
+      state.cache.dashMetrics = null;
+
+      const desaMap = new Map();
+      for (const d of state.data.desa) desaMap.set(d.id, d);
+
+      const dusunMap = new Map();
+      for (const du of state.data.dusun) dusunMap.set(du.id, du);
+
+      const penagihMap = new Map();
+      for (const p of state.data.penagih) penagihMap.set(p.id, p);
+
+      const pelangganMap = new Map();
+      for (const c of state.data.pelanggan) pelangganMap.set(c.id, c);
+
+      const pembayaranMap = new Map();
+      for (const pay of state.data.pembayaran) pembayaranMap.set(pay.id, pay);
+
+      const paidByCustMonth = new Map();
+      const paidPeriodsByCust = new Map();
+      for (const det of state.data.pembayaran_detail) {
+        paidByCustMonth.set(`${det.pelanggan_id}|${det.periode}`, det);
+        let set = paidPeriodsByCust.get(det.pelanggan_id);
+        if (!set) {
+          set = new Set();
+          paidPeriodsByCust.set(det.pelanggan_id, set);
+        }
+        set.add(det.periode);
+      }
+
+      state.indexes = {
+        desaMap,
+        dusunMap,
+        penagihMap,
+        pelangganMap,
+        pembayaranMap,
+        paidByCustMonth,
+        paidPeriodsByCust
+      };
+    }
+
     function getDesaName(desaId) {
-      const d = state.data.desa.find(x => x.id === desaId);
-      return d ? d.nama_desa : '-';
+      return state.indexes.desaMap.get(desaId)?.nama_desa || '-';
     }
 
     function getDusunName(dusunId) {
-      const d = state.data.dusun.find(x => x.id === dusunId);
-      return d ? d.nama_dusun : '-';
+      return state.indexes.dusunMap.get(dusunId)?.nama_dusun || '-';
     }
 
     function getPenagihName(penagihId) {
-      const p = state.data.penagih.find(x => x.id === penagihId);
-      return p ? p.nama : '-';
+      return state.indexes.penagihMap.get(penagihId)?.nama || '-';
     }
 
     function getVisiblePelanggan() {
@@ -1783,17 +1853,14 @@
     }
 
     function getPaidDetailForCustomerMonth(pelangganId, ym) {
-      return state.data.pembayaran_detail.find(d => d.pelanggan_id === pelangganId && d.periode === ym);
+      return state.indexes.paidByCustMonth.get(`${pelangganId}|${ym}`);
     }
 
     function getUnpaidMonthsForCustomer(pelanggan, upToYM) {
       if (!pelanggan.status_aktif || !pelanggan.mulai_tagihan) return [];
       const months = getMonthRange(pelanggan.mulai_tagihan, upToYM);
-      const paidSet = new Set(
-        state.data.pembayaran_detail
-          .filter(d => d.pelanggan_id === pelanggan.id)
-          .map(d => d.periode)
-      );
+      const paidSet = state.indexes.paidPeriodsByCust.get(pelanggan.id);
+      if (!paidSet || paidSet.size === 0) return months;
       return months.filter(m => !paidSet.has(m));
     }
 
@@ -1854,7 +1921,14 @@
 
       document.querySelectorAll('[data-menu]').forEach(btn => {
         btn.onclick = () => {
-          state.activeMenu = btn.getAttribute('data-menu');
+          const nextMenu = btn.getAttribute('data-menu');
+          if (nextMenu === state.activeMenu) return;
+          state.activeMenu = nextMenu;
+          state.limits.penagihan = 50;
+          state.limits.pelanggan = 50;
+          state.limits.dashTunggakan = 50;
+          const scroller = document.getElementById('main-content');
+          if (scroller) scroller.scrollTop = 0;
           renderApp();
         };
       });
@@ -1942,20 +2016,55 @@
     // HALAMAN 1: DASHBOARD
     // =========================================================================
     function computeDashboardMetrics() {
+      const cacheKey = `${state.dataVersion}|${state.selectedYM}|${state.session?.role || ''}|${state.session?.id || ''}`;
+      if (state.cache.dashKey === cacheKey && state.cache.dashMetrics) {
+        return state.cache.dashMetrics;
+      }
+
       const isKasir = state.session?.role === 'kasir';
       const visibleCustomers = getVisiblePelanggan();
 
       // Total Pelanggan Aktif & Non-Aktif KESELURUHAN (tanpa mengikuti bulan/tahun)
-      const totalAktif = visibleCustomers.filter(c => c.status_aktif).length;
-      const totalNonAktif = visibleCustomers.filter(c => !c.status_aktif).length;
+      let totalAktif = 0;
+      let totalNonAktif = 0;
+      for (const c of visibleCustomers) {
+        if (c.status_aktif) totalAktif++;
+        else totalNonAktif++;
+      }
 
       // Pemasukan Bulan Ini (berdasarkan tanggal_bayar pada bulan & tahun terpilih)
       const visiblePayments = isKasir
         ? state.data.pembayaran.filter(p => p.penagih_id === state.session.id)
         : state.data.pembayaran;
 
-      const paymentsInMonth = visiblePayments.filter(p => ymFromIso(p.tanggal_bayar) === state.selectedYM);
-      const totalPemasukanBulanIni = paymentsInMonth.reduce((sum, p) => sum + (Number(p.total_bayar) || 0), 0);
+      let totalPemasukanBulanIni = 0;
+      const uangMasukByPenagih = new Map();
+      for (const p of state.data.pembayaran) {
+        if (ymFromIso(p.tanggal_bayar) === state.selectedYM) {
+          const amt = Number(p.total_bayar) || 0;
+          uangMasukByPenagih.set(p.penagih_id, (uangMasukByPenagih.get(p.penagih_id) || 0) + amt);
+          if (!isKasir || p.penagih_id === state.session.id) {
+            totalPemasukanBulanIni += amt;
+          }
+        }
+      }
+
+      // Kelompokkan pelanggan aktif sekali jalan per penagih (O(N))
+      const penagihStatsMap = new Map();
+      for (const c of state.data.pelanggan) {
+        if (!c.status_aktif) continue;
+        if (c.mulai_tagihan && c.mulai_tagihan > state.selectedYM) continue;
+        let st = penagihStatsMap.get(c.penagih_id);
+        if (!st) {
+          st = { targetCount: 0, targetNominal: 0, sudahCount: 0 };
+          penagihStatsMap.set(c.penagih_id, st);
+        }
+        st.targetCount++;
+        st.targetNominal += Number(c.nominal_tagihan) || 0;
+        if (getPaidDetailForCustomerMonth(c.id, state.selectedYM)) {
+          st.sudahCount++;
+        }
+      }
 
       // Progres per Tukang Tagih (Model Excel)
       const penagihList = isKasir
@@ -1963,57 +2072,41 @@
         : state.data.penagih;
 
       const progresRows = penagihList.map(pen => {
-        const custs = state.data.pelanggan.filter(c =>
-          c.penagih_id === pen.id &&
-          c.status_aktif &&
-          (!c.mulai_tagihan || c.mulai_tagihan <= state.selectedYM)
-        );
-        const targetCount = custs.length;
-        const targetNominal = custs.reduce((s, c) => s + (Number(c.nominal_tagihan) || 0), 0);
-
-        let sudahCount = 0;
-        custs.forEach(c => {
-          if (getPaidDetailForCustomerMonth(c.id, state.selectedYM)) sudahCount++;
-        });
-        const belumCount = targetCount - sudahCount;
-
-        const uangMasuk = state.data.pembayaran
-          .filter(p => p.penagih_id === pen.id && ymFromIso(p.tanggal_bayar) === state.selectedYM)
-          .reduce((s, p) => s + (Number(p.total_bayar) || 0), 0);
-
+        const st = penagihStatsMap.get(pen.id) || { targetCount: 0, targetNominal: 0, sudahCount: 0 };
         return {
           id: pen.id,
           nama: pen.nama,
           aktif: pen.aktif,
-          targetCount,
-          targetNominal,
-          sudahCount,
-          belumCount,
-          uangMasuk
+          targetCount: st.targetCount,
+          targetNominal: st.targetNominal,
+          sudahCount: st.sudahCount,
+          belumCount: st.targetCount - st.sudahCount,
+          uangMasuk: uangMasukByPenagih.get(pen.id) || 0
         };
       });
 
-      // Pelanggan Bayar Lebih Dari Sebulan (dibayar pada bulan ini atau masa berlakunya aktif melewati bulan ini)
-      const multiMonthRows = visiblePayments
-        .filter(p => Number(p.jumlah_bulan) > 1 && (
+      // Pelanggan Bayar Lebih Dari Sebulan
+      const multiMonthRows = [];
+      for (const p of visiblePayments) {
+        if (Number(p.jumlah_bulan) > 1 && (
           ymFromIso(p.tanggal_bayar) === state.selectedYM ||
           (p.bulan_awal <= state.selectedYM && p.bulan_akhir >= state.selectedYM)
-        ))
-        .map(p => {
-          const cust = state.data.pelanggan.find(c => c.id === p.pelanggan_id);
-          return {
+        )) {
+          const cust = state.indexes.pelangganMap.get(p.pelanggan_id);
+          multiMonthRows.push({
             namaPelanggan: cust ? cust.nama_pelanggan : '(Terhapus)',
             durasi: `${p.jumlah_bulan} Bulan (${formatYM(p.bulan_awal, true)} - ${formatYM(p.bulan_akhir, true)})`,
             tagihanSelanjutnya: formatYM(p.tagihan_selanjutnya, true),
             totalBayar: Number(p.total_bayar) || 0,
             penagihNama: getPenagihName(p.penagih_id)
-          };
-        });
+          });
+        }
+      }
 
-      // Daftar Pelanggan Menunggak Lengkap (pelanggan aktif yang belum lunas sampai bulan terpilih)
+      // Daftar Pelanggan Menunggak Lengkap (O(N) dengan Set lookup)
       const tunggakanRows = [];
-      visibleCustomers.forEach(c => {
-        if (!c.status_aktif) return;
+      for (const c of visibleCustomers) {
+        if (!c.status_aktif) continue;
         const unpaidMonths = getUnpaidMonthsForCustomer(c, state.selectedYM);
         if (unpaidMonths.length > 0) {
           tunggakanRows.push({
@@ -2028,10 +2121,10 @@
             penagihNama: getPenagihName(c.penagih_id)
           });
         }
-      });
+      }
       tunggakanRows.sort((a, b) => b.jumlahBulan - a.jumlahBulan);
 
-      return {
+      const result = {
         totalAktif,
         totalNonAktif,
         totalPemasukanBulanIni,
@@ -2039,6 +2132,9 @@
         multiMonthRows,
         tunggakanRows
       };
+      state.cache.dashKey = cacheKey;
+      state.cache.dashMetrics = result;
+      return result;
     }
 
     function renderDashboard(container) {
@@ -2077,8 +2173,10 @@
         )).join('')
         : `<tr><td colspan="6" class="empty-state">Belum ada pelanggan yang membayar lebih dari 1 bulan pada periode ini.</td></tr>`;
 
-      const tunggakanHtml = m.tunggakanRows.length
-        ? m.tunggakanRows.map((r, idx) => {
+      const visibleTunggakan = m.tunggakanRows.slice(0, state.limits.dashTunggakan);
+      const sisaTunggakan = Math.max(0, m.tunggakanRows.length - visibleTunggakan.length);
+      const tunggakanHtml = visibleTunggakan.length
+        ? visibleTunggakan.map((r, idx) => {
           const waLink = normalizeWa(r.noWa);
           return (
             `<tr>` +
@@ -2217,12 +2315,22 @@
                 `<tbody>${tunggakanHtml}</tbody>` +
               `</table>` +
             `</div>` +
+            (sisaTunggakan > 0
+              ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;">` +
+                  `<button type="button" id="btn-more-tunggakan" class="btn btn-outline btn-sm">Muat 50 Lagi (Sisa ${sisaTunggakan})</button>` +
+                  `<button type="button" id="btn-all-tunggakan" class="btn btn-soft btn-sm">Tampilkan Semua</button>` +
+                `</div>`
+              : '') +
           `</div>` +
         `</div>`
       );
 
       bindMonthSwitcherEvents('dash');
       document.getElementById('btn-export-dash-pdf').onclick = () => exportDashboardPdf(m);
+      const moreTBtn = document.getElementById('btn-more-tunggakan');
+      if (moreTBtn) moreTBtn.onclick = () => { state.limits.dashTunggakan += 50; renderDashboard(container); };
+      const allTBtn = document.getElementById('btn-all-tunggakan');
+      if (allTBtn) allTBtn.onclick = () => { state.limits.dashTunggakan = m.tunggakanRows.length; renderDashboard(container); };
     }
 
     function exportDashboardPdf(m) {
@@ -2295,12 +2403,11 @@
     // =========================================================================
     // HALAMAN 2: PENAGIHAN & BLUETOOTH THERMAL 58MM
     // =========================================================================
-    function renderPenagihan(container) {
+    function getFilteredPenagihanCustomers() {
       const isKasir = state.session?.role === 'kasir';
       const activeCustomers = getVisiblePelanggan().filter(c => c.status_aktif);
-
       const q = state.filters.search.trim().toLowerCase();
-      const filtered = activeCustomers.filter(c => {
+      return activeCustomers.filter(c => {
         if (state.filters.desaId !== 'semua' && c.desa_id !== state.filters.desaId) return false;
         if (!isKasir && state.filters.penagihId !== 'semua' && c.penagih_id !== state.filters.penagihId) return false;
 
@@ -2322,26 +2429,30 @@
         }
         return true;
       });
+    }
 
-      const desaOptions = state.data.desa.map(d =>
-        `<option value="${escHtml(d.id)}" ${state.filters.desaId === d.id ? 'selected' : ''}>${escHtml(d.nama_desa)}</option>`
-      ).join('');
+    function renderPenagihanListOnly() {
+      const listWrap = document.getElementById('bill-list-wrap');
+      const countEl = document.getElementById('bill-count-label');
+      if (!listWrap) return;
 
-      const penagihOptions = state.data.penagih.map(p =>
-        `<option value="${escHtml(p.id)}" ${state.filters.penagihId === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`
-      ).join('');
+      const filtered = getFilteredPenagihanCustomers();
+      if (countEl) countEl.textContent = `Menampilkan ${Math.min(state.limits.penagihan, filtered.length)} dari ${filtered.length} pelanggan`;
 
-      const cardsHtml = filtered.length
-        ? filtered.map(c => {
+      const sliceList = filtered.slice(0, state.limits.penagihan);
+      const sisa = Math.max(0, filtered.length - sliceList.length);
+
+      const cardsHtml = sliceList.length
+        ? sliceList.map(c => {
           const paidDet = getPaidDetailForCustomerMonth(c.id, state.selectedYM);
-          const paymentObj = paidDet ? state.data.pembayaran.find(p => p.id === paidDet.pembayaran_id) : null;
-          const unpaidAll = getUnpaidMonthsForCustomer(c, state.selectedYM);
+          const paymentObj = paidDet ? state.indexes.pembayaranMap.get(paidDet.pembayaran_id) : null;
+          const unpaidAll = paidDet ? [] : getUnpaidMonthsForCustomer(c, state.selectedYM);
           const desaNama = getDesaName(c.desa_id);
           const dusunNama = getDusunName(c.dusun_id);
           const penagihNama = getPenagihName(c.penagih_id);
 
           return (
-            `<div class="glass-card billing-card">` +
+            `<div class="glass-item billing-card">` +
               `<div class="billing-card-top">` +
                 `<div>` +
                   `<h4 class="billing-name">${escHtml(c.nama_pelanggan)}</h4>` +
@@ -2381,7 +2492,29 @@
             `</div>`
           );
         }).join('')
-        : `<div class="glass-card empty-state">Tidak ada pelanggan aktif sesuai filter saat ini.</div>`;
+        : `<div class="glass-item empty-state">Tidak ada pelanggan aktif sesuai filter saat ini.</div>`;
+
+      listWrap.innerHTML = (
+        `<div class="billing-grid">${cardsHtml}</div>` +
+        (sisa > 0
+          ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:14px;">` +
+              `<button type="button" id="btn-more-bill" class="btn btn-outline btn-sm">Muat 50 Lagi (Sisa ${sisa})</button>` +
+              `<button type="button" id="btn-all-bill" class="btn btn-soft btn-sm">Tampilkan Semua</button>` +
+            `</div>`
+          : '')
+      );
+    }
+
+    function renderPenagihan(container) {
+      const isKasir = state.session?.role === 'kasir';
+
+      const desaOptions = state.data.desa.map(d =>
+        `<option value="${escHtml(d.id)}" ${state.filters.desaId === d.id ? 'selected' : ''}>${escHtml(d.nama_desa)}</option>`
+      ).join('');
+
+      const penagihOptions = state.data.penagih.map(p =>
+        `<option value="${escHtml(p.id)}" ${state.filters.penagihId === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`
+      ).join('');
 
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
       const btReady = !!(navigator.bluetooth);
@@ -2419,43 +2552,50 @@
           `</div>` +
 
           `<div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px;">` +
-            `<span style="font-size:12.5px;color:var(--text-muted);font-weight:600;">Menampilkan ${filtered.length} pelanggan</span>` +
+            `<span id="bill-count-label" style="font-size:12.5px;color:var(--text-muted);font-weight:600;"></span>` +
             `<button type="button" id="btn-connect-bt-inline" class="btn btn-outline btn-sm">` +
               `${state.printer.device?.gatt?.connected ? 'Printer Terhubung: ' + escHtml(state.printer.name || '58mm') : 'Hubungkan Printer 58mm'}` +
             `</button>` +
           `</div>` +
 
-          `<div class="billing-grid">${cardsHtml}</div>` +
+          `<div id="bill-list-wrap"></div>` +
         `</div>`
       );
 
+      renderPenagihanListOnly();
       bindMonthSwitcherEvents('bill');
 
+      let searchTimer = null;
       const searchEl = document.getElementById('bill-search');
       searchEl.oninput = (e) => {
         state.filters.search = e.target.value;
-        const pos = e.target.selectionStart;
-        renderPenagihan(container);
-        const newSearch = document.getElementById('bill-search');
-        newSearch.focus();
-        newSearch.setSelectionRange(pos, pos);
+        state.limits.penagihan = 50;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(renderPenagihanListOnly, 120);
       };
-      document.getElementById('bill-status').onchange = (e) => { state.filters.status = e.target.value; renderPenagihan(container); };
-      document.getElementById('bill-desa').onchange = (e) => { state.filters.desaId = e.target.value; renderPenagihan(container); };
+      document.getElementById('bill-status').onchange = (e) => { state.filters.status = e.target.value; state.limits.penagihan = 50; renderPenagihanListOnly(); };
+      document.getElementById('bill-desa').onchange = (e) => { state.filters.desaId = e.target.value; state.limits.penagihan = 50; renderPenagihanListOnly(); };
       if (!isKasir) {
-        document.getElementById('bill-penagih').onchange = (e) => { state.filters.penagihId = e.target.value; renderPenagihan(container); };
+        document.getElementById('bill-penagih').onchange = (e) => { state.filters.penagihId = e.target.value; state.limits.penagihan = 50; renderPenagihanListOnly(); };
       }
       document.getElementById('btn-connect-bt-inline').onclick = () => connectBluetoothPrinter();
 
-      document.querySelectorAll('.btn-open-bayar').forEach(btn => {
-        btn.onclick = () => openBayarModal(btn.getAttribute('data-cust-id'));
-      });
-      document.querySelectorAll('.btn-show-receipt').forEach(btn => {
-        btn.onclick = () => openReceiptModal(btn.getAttribute('data-pay-id'));
-      });
-      document.querySelectorAll('.btn-cancel-pay').forEach(btn => {
-        btn.onclick = () => cancelPayment(btn.getAttribute('data-pay-id'));
-      });
+      // Event delegation: 1 listener untuk ribuan kartu
+      document.getElementById('bill-list-wrap').onclick = (e) => {
+        const bayarBtn = e.target.closest('.btn-open-bayar');
+        if (bayarBtn) return openBayarModal(bayarBtn.getAttribute('data-cust-id'));
+        const rcBtn = e.target.closest('.btn-show-receipt');
+        if (rcBtn) return openReceiptModal(rcBtn.getAttribute('data-pay-id'));
+        const cancelBtn = e.target.closest('.btn-cancel-pay');
+        if (cancelBtn) return cancelPayment(cancelBtn.getAttribute('data-pay-id'));
+        if (e.target.closest('#btn-more-bill')) {
+          state.limits.penagihan += 50;
+          renderPenagihanListOnly();
+        } else if (e.target.closest('#btn-all-bill')) {
+          state.limits.penagihan = 999999;
+          renderPenagihanListOnly();
+        }
+      };
     }
 
     function openBayarModal(custId) {
@@ -2623,6 +2763,7 @@
 
           state.data.pembayaran.unshift(newPay);
           state.data.pembayaran_detail.push(...newDetails);
+          invalidateIndexes();
           closeModal();
           showToast('Pembayaran berhasil disimpan!', 'success');
           renderApp();
@@ -2645,6 +2786,7 @@
         }
         state.data.pembayaran = state.data.pembayaran.filter(p => p.id !== payId);
         state.data.pembayaran_detail = state.data.pembayaran_detail.filter(d => d.pembayaran_id !== payId);
+        invalidateIndexes();
         showToast('Pembayaran dibatalkan', 'info');
         renderApp();
       } catch (err) {
@@ -2834,9 +2976,9 @@
     // =========================================================================
     // HALAMAN 3: DATA PELANGGAN (ADMIN ONLY)
     // =========================================================================
-    function renderPelangganPage(container) {
+    function getFilteredCustomers() {
       const q = state.filters.custSearch.trim().toLowerCase();
-      const filtered = state.data.pelanggan.filter(c => {
+      return state.data.pelanggan.filter(c => {
         if (state.filters.custDesaId !== 'semua' && c.desa_id !== state.filters.custDesaId) return false;
         if (state.filters.custPenagihId !== 'semua' && c.penagih_id !== state.filters.custPenagihId) return false;
         if (state.filters.custStatus === 'aktif' && !c.status_aktif) return false;
@@ -2850,7 +2992,104 @@
         }
         return true;
       });
+    }
 
+    function renderPelangganListOnly() {
+      const listWrap = document.getElementById('cust-list-wrap');
+      const titleEl = document.getElementById('cust-panel-title');
+      if (!listWrap) return;
+
+      const filtered = getFilteredCustomers();
+      const sliceList = filtered.slice(0, state.limits.pelanggan);
+      const sisa = Math.max(0, filtered.length - sliceList.length);
+      if (titleEl) titleEl.textContent = `Manajemen Data Pelanggan (${filtered.length})`;
+
+      const isMobile = window.matchMedia('(max-width: 820px)').matches;
+      let contentHtml = '';
+
+      if (isMobile) {
+        const mobileCardsHtml = sliceList.length
+          ? sliceList.map((c, idx) => (
+            `<div class="glass-item billing-card">` +
+              `<div class="billing-card-top">` +
+                `<div>` +
+                  `<div style="font-size:11px;color:var(--text-muted);font-weight:700;">#${idx + 1} • ${escHtml(c.kode_pelanggan || '-')}</div>` +
+                  `<h4 class="billing-name">${escHtml(c.nama_pelanggan)}</h4>` +
+                  `<div class="billing-meta">` +
+                    `${escHtml(getDesaName(c.desa_id))} • ${escHtml(getDusunName(c.dusun_id))}` +
+                    `${c.patokan ? `<br>Patokan: ${escHtml(c.patokan)}` : ''}` +
+                    `<br>WA: ${escHtml(c.no_wa)} • Mulai: ${escHtml(formatYM(c.mulai_tagihan, true))}` +
+                    `<br>Penagih: <strong>${escHtml(getPenagihName(c.penagih_id))}</strong>` +
+                  `</div>` +
+                `</div>` +
+                `<span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span>` +
+              `</div>` +
+              `<div class="billing-price-row">` +
+                `<span>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Tarif Lama' : 'Tarif Baru'})</span>` +
+                `<strong>${formatRp(c.nominal_tagihan)}/bln</strong>` +
+              `</div>` +
+              `<div class="billing-actions">` +
+                `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button>` +
+                `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
+              `</div>` +
+            `</div>`
+          )).join('')
+          : `<div class="glass-item empty-state">Belum ada data pelanggan sesuai filter.</div>`;
+
+        contentHtml = `<div style="display:grid;grid-template-columns:1fr;gap:10px;">${mobileCardsHtml}</div>`;
+      } else {
+        const rowsHtml = sliceList.length
+          ? sliceList.map((c, idx) => (
+            `<tr>` +
+              `<td class="center">${idx + 1}</td>` +
+              `<td><strong>${escHtml(c.nama_pelanggan)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escHtml(c.kode_pelanggan || '')}</span></td>` +
+              `<td>${escHtml(getDesaName(c.desa_id))}<br><span style="font-size:11px;color:var(--text-muted);">${escHtml(getDusunName(c.dusun_id))}${c.patokan ? ' • ' + escHtml(c.patokan) : ''}</span></td>` +
+              `<td>${escHtml(c.no_wa)}</td>` +
+              `<td>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Lama' : 'Baru'})<br><strong>${formatRp(c.nominal_tagihan)}</strong></td>` +
+              `<td>${escHtml(formatYM(c.mulai_tagihan, true))}</td>` +
+              `<td>${escHtml(getPenagihName(c.penagih_id))}</td>` +
+              `<td><span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span></td>` +
+              `<td style="white-space:nowrap;">` +
+                `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button> ` +
+                `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
+              `</td>` +
+            `</tr>`
+          )).join('')
+          : `<tr><td colspan="9" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
+
+        contentHtml = (
+          `<div class="glass-card card-panel">` +
+            `<div class="table-wrap">` +
+              `<table>` +
+                `<thead>` +
+                  `<tr>` +
+                    `<th style="width:40px;">No</th>` +
+                    `<th>Nama Pelanggan</th>` +
+                    `<th>Desa / Dusun / Patokan</th>` +
+                    `<th>No WA</th>` +
+                    `<th>TV & Tarif</th>` +
+                    `<th>Mulai Tagih</th>` +
+                    `<th>Penagih</th>` +
+                    `<th>Status</th>` +
+                    `<th>Aksi</th>` +
+                  `</tr>` +
+                `</thead>` +
+                `<tbody>${rowsHtml}</tbody>` +
+              `</table>` +
+            `</div>` +
+          `</div>`
+        );
+      }
+
+      listWrap.innerHTML = contentHtml + (sisa > 0
+        ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:14px;">` +
+            `<button type="button" id="btn-more-cust" class="btn btn-outline btn-sm">Muat 50 Lagi (Sisa ${sisa})</button>` +
+            `<button type="button" id="btn-all-cust" class="btn btn-soft btn-sm">Tampilkan Semua</button>` +
+          `</div>`
+        : '');
+    }
+
+    function renderPelangganPage(container) {
       const desaOptions = state.data.desa.map(d =>
         `<option value="${escHtml(d.id)}" ${state.filters.custDesaId === d.id ? 'selected' : ''}>${escHtml(d.nama_desa)}</option>`
       ).join('');
@@ -2858,58 +3097,11 @@
         `<option value="${escHtml(p.id)}" ${state.filters.custPenagihId === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`
       ).join('');
 
-      const rowsHtml = filtered.length
-        ? filtered.map((c, idx) => (
-          `<tr>` +
-            `<td class="center">${idx + 1}</td>` +
-            `<td><strong>${escHtml(c.nama_pelanggan)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escHtml(c.kode_pelanggan || '')}</span></td>` +
-            `<td>${escHtml(getDesaName(c.desa_id))}<br><span style="font-size:11px;color:var(--text-muted);">${escHtml(getDusunName(c.dusun_id))}${c.patokan ? ' • ' + escHtml(c.patokan) : ''}</span></td>` +
-            `<td>${escHtml(c.no_wa)}</td>` +
-            `<td>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Lama' : 'Baru'})<br><strong>${formatRp(c.nominal_tagihan)}</strong></td>` +
-            `<td>${escHtml(formatYM(c.mulai_tagihan, true))}</td>` +
-            `<td>${escHtml(getPenagihName(c.penagih_id))}</td>` +
-            `<td><span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span></td>` +
-            `<td style="white-space:nowrap;">` +
-              `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button> ` +
-              `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
-            `</td>` +
-          `</tr>`
-        )).join('')
-        : `<tr><td colspan="9" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
-
-      const mobileCardsHtml = filtered.length
-        ? filtered.map((c, idx) => (
-          `<div class="glass-card billing-card">` +
-            `<div class="billing-card-top">` +
-              `<div>` +
-                `<div style="font-size:11px;color:var(--text-muted);font-weight:700;">#${idx + 1} • ${escHtml(c.kode_pelanggan || '-')}</div>` +
-                `<h4 class="billing-name">${escHtml(c.nama_pelanggan)}</h4>` +
-                `<div class="billing-meta">` +
-                  `${escHtml(getDesaName(c.desa_id))} • ${escHtml(getDusunName(c.dusun_id))}` +
-                  `${c.patokan ? `<br>Patokan: ${escHtml(c.patokan)}` : ''}` +
-                  `<br>WA: ${escHtml(c.no_wa)} • Mulai: ${escHtml(formatYM(c.mulai_tagihan, true))}` +
-                  `<br>Penagih: <strong>${escHtml(getPenagihName(c.penagih_id))}</strong>` +
-                `</div>` +
-              `</div>` +
-              `<span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span>` +
-            `</div>` +
-            `<div class="billing-price-row">` +
-              `<span>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Tarif Lama' : 'Tarif Baru'})</span>` +
-              `<strong>${formatRp(c.nominal_tagihan)}/bln</strong>` +
-            `</div>` +
-            `<div class="billing-actions">` +
-              `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button>` +
-              `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
-            `</div>` +
-          `</div>`
-        )).join('')
-        : `<div class="glass-card empty-state">Belum ada data pelanggan sesuai filter.</div>`;
-
       container.innerHTML = (
         `<div class="page-section">` +
           `<div class="glass-card card-panel">` +
             `<div class="action-toolbar" style="margin-bottom:14px;">` +
-              `<h3 class="panel-title">Manajemen Data Pelanggan (${filtered.length})</h3>` +
+              `<h3 id="cust-panel-title" class="panel-title">Manajemen Data Pelanggan</h3>` +
               `<div class="btn-group">` +
                 `<button type="button" id="btn-add-cust" class="btn btn-primary btn-sm">+ Tambah Pelanggan</button>` +
                 `<button type="button" id="btn-import-cust" class="btn btn-outline btn-sm">Import Excel / Sheets</button>` +
@@ -2932,55 +3124,43 @@
             `</div>` +
           `</div>` +
 
-          `<div class="glass-card card-panel cust-desktop-table">` +
-            `<div class="table-wrap">` +
-              `<table>` +
-                `<thead>` +
-                  `<tr>` +
-                    `<th style="width:40px;">No</th>` +
-                    `<th>Nama Pelanggan</th>` +
-                    `<th>Desa / Dusun / Patokan</th>` +
-                    `<th>No WA</th>` +
-                    `<th>TV & Tarif</th>` +
-                    `<th>Mulai Tagih</th>` +
-                    `<th>Penagih</th>` +
-                    `<th>Status</th>` +
-                    `<th>Aksi</th>` +
-                  `</tr>` +
-                `</thead>` +
-                `<tbody>${rowsHtml}</tbody>` +
-              `</table>` +
-            `</div>` +
-          `</div>` +
-
-          `<div class="cust-mobile-list">${mobileCardsHtml}</div>` +
+          `<div id="cust-list-wrap"></div>` +
         `</div>`
       );
 
+      renderPelangganListOnly();
+
+      let searchTimer = null;
       const csEl = document.getElementById('cust-search');
       csEl.oninput = (e) => {
         state.filters.custSearch = e.target.value;
-        const pos = e.target.selectionStart;
-        renderPelangganPage(container);
-        const nf = document.getElementById('cust-search');
-        nf.focus();
-        nf.setSelectionRange(pos, pos);
+        state.limits.pelanggan = 50;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(renderPelangganListOnly, 120);
       };
-      document.getElementById('cust-desa').onchange = (e) => { state.filters.custDesaId = e.target.value; renderPelangganPage(container); };
-      document.getElementById('cust-penagih').onchange = (e) => { state.filters.custPenagihId = e.target.value; renderPelangganPage(container); };
-      document.getElementById('cust-status').onchange = (e) => { state.filters.custStatus = e.target.value; renderPelangganPage(container); };
+      document.getElementById('cust-desa').onchange = (e) => { state.filters.custDesaId = e.target.value; state.limits.pelanggan = 50; renderPelangganListOnly(); };
+      document.getElementById('cust-penagih').onchange = (e) => { state.filters.custPenagihId = e.target.value; state.limits.pelanggan = 50; renderPelangganListOnly(); };
+      document.getElementById('cust-status').onchange = (e) => { state.filters.custStatus = e.target.value; state.limits.pelanggan = 50; renderPelangganListOnly(); };
 
       document.getElementById('btn-add-cust').onclick = () => openCustomerFormModal(null);
       document.getElementById('btn-import-cust').onclick = () => openImportExcelModal();
       document.getElementById('btn-move-collector').onclick = () => openMoveCollectorModal();
-      document.getElementById('btn-pdf-cust').onclick = () => exportCustomersPdf(filtered);
+      document.getElementById('btn-pdf-cust').onclick = () => exportCustomersPdf(getFilteredCustomers());
 
-      document.querySelectorAll('.btn-edit-cust').forEach(b => {
-        b.onclick = () => openCustomerFormModal(b.getAttribute('data-id'));
-      });
-      document.querySelectorAll('.btn-del-cust').forEach(b => {
-        b.onclick = () => deleteCustomer(b.getAttribute('data-id'));
-      });
+      // Event delegation: 1 listener untuk edit, hapus & pagination
+      document.getElementById('cust-list-wrap').onclick = (e) => {
+        const editBtn = e.target.closest('.btn-edit-cust');
+        if (editBtn) return openCustomerFormModal(editBtn.getAttribute('data-id'));
+        const delBtn = e.target.closest('.btn-del-cust');
+        if (delBtn) return deleteCustomer(delBtn.getAttribute('data-id'));
+        if (e.target.closest('#btn-more-cust')) {
+          state.limits.pelanggan += 50;
+          renderPelangganListOnly();
+        } else if (e.target.closest('#btn-all-cust')) {
+          state.limits.pelanggan = 999999;
+          renderPelangganListOnly();
+        }
+      };
     }
 
     function openCustomerFormModal(editId) {
@@ -3176,6 +3356,7 @@
             state.data.pelanggan.push(payload);
           }
 
+          invalidateIndexes();
           closeModal();
           showToast(existing ? 'Data pelanggan diperbarui' : 'Pelanggan baru ditambahkan', 'success');
           renderApp();
@@ -3201,6 +3382,7 @@
         state.data.pelanggan = state.data.pelanggan.filter(c => c.id !== custId);
         state.data.pembayaran = state.data.pembayaran.filter(p => p.pelanggan_id !== custId);
         state.data.pembayaran_detail = state.data.pembayaran_detail.filter(d => d.pelanggan_id !== custId);
+        invalidateIndexes();
         showToast('Pelanggan dihapus', 'info');
         renderApp();
       } catch (err) {
@@ -3304,6 +3486,7 @@
           state.data.pelanggan.forEach(c => {
             if (ids.includes(c.id)) c.penagih_id = newPenagihId;
           });
+          invalidateIndexes();
           closeModal();
           showToast(`${ids.length} pelanggan berhasil dipindahkan ke ${getPenagihName(newPenagihId)}`, 'success');
           renderApp();
@@ -3608,6 +3791,7 @@
           state.data.desa.push(...newDesas);
           state.data.dusun.push(...newDusuns);
           state.data.pelanggan.push(...newCusts);
+          invalidateIndexes();
           closeModal();
           showToast(
             `${newCusts.length} pelanggan berhasil diimport!` +
@@ -3886,6 +4070,7 @@
           } else {
             state.data.penagih.push(payload);
           }
+          invalidateIndexes();
           closeModal();
           showToast('Data tukang tagih disimpan', 'success');
           renderApp();
@@ -3905,6 +4090,7 @@
           if (error) throw error;
         }
         state.data.penagih = state.data.penagih.filter(p => p.id !== id);
+        invalidateIndexes();
         showToast('Tukang tagih dihapus', 'info');
         renderApp();
       } catch (err) {
@@ -3971,6 +4157,7 @@
           } else {
             state.data.desa.push(payload);
           }
+          invalidateIndexes();
           closeModal();
           showToast('Data desa disimpan', 'success');
           renderApp();
@@ -4024,6 +4211,7 @@
             if (error) throw error;
           }
           state.data.dusun.push(payload);
+          invalidateIndexes();
           closeModal();
           showToast('Dusun ditambahkan', 'success');
           renderApp();
@@ -4043,6 +4231,7 @@
           if (error) throw error;
         }
         state.data.dusun = state.data.dusun.filter(d => d.id !== id);
+        invalidateIndexes();
         showToast('Dusun dihapus', 'info');
         renderApp();
       } catch (err) {
@@ -4132,6 +4321,12 @@
         quickLoginBox?.classList.add('hidden');
         await initSupabaseClient();
       }
+
+      try {
+        window.matchMedia('(max-width: 820px)').addEventListener('change', () => {
+          if (state.session && state.activeMenu === 'pelanggan') renderPelangganListOnly();
+        });
+      } catch (_) {}
 
       try {
         await restoreSession();
