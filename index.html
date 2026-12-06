@@ -472,8 +472,10 @@
     .main-scroll {
       flex: 1;
       overflow-y: auto;
+      overflow-x: hidden;
       padding: 18px;
       padding-bottom: 36px;
+      min-width: 0;
     }
 
     /* Bottom Navigation Bar (Mobile) */
@@ -481,7 +483,21 @@
       display: none;
     }
 
+    .cust-mobile-list {
+      display: none;
+    }
+
     @media (max-width: 820px) {
+      .cust-desktop-table {
+        display: none;
+      }
+
+      .cust-mobile-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
       .sidebar {
         display: none;
       }
@@ -541,8 +557,10 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      width: 100%;
       max-width: 1220px;
       margin: 0 auto;
+      min-width: 0;
     }
 
     .greeting-bar {
@@ -653,6 +671,8 @@
 
     .card-panel {
       padding: 16px;
+      width: 100%;
+      min-width: 0;
     }
 
     .panel-header {
@@ -1503,6 +1523,24 @@
       }
     }
 
+    async function fetchAllRows(table, orderCol = null, ascending = true) {
+      const pageSize = 1000;
+      let all = [];
+      let from = 0;
+      while (true) {
+        let q = state.supabase.from(table).select('*');
+        if (orderCol) q = q.order(orderCol, { ascending }).order('id', { ascending: true });
+        q = q.range(from, from + pageSize - 1);
+        const { data, error } = await q;
+        if (error) throw error;
+        const batch = data || [];
+        all = all.concat(batch);
+        if (batch.length < pageSize) break;
+        from += pageSize;
+      }
+      return all;
+    }
+
     async function fetchAllData(silent = false) {
       if (IS_PREVIEW) {
         if (!silent) showToast('Data preview disegarkan', 'info');
@@ -1515,25 +1553,24 @@
       if (refreshSvg) refreshSvg.classList.add('spin');
 
       try {
-        const [resPen, resDesa, resDusun, resPel, resPay, resDet, resSet] = await Promise.all([
-          state.supabase.from('penagih').select('*').order('nama', { ascending: true }),
-          state.supabase.from('desa').select('*').order('nama_desa', { ascending: true }),
-          state.supabase.from('dusun').select('*').order('nama_dusun', { ascending: true }),
-          state.supabase.from('pelanggan').select('*').order('nama_pelanggan', { ascending: true }),
-          state.supabase.from('pembayaran').select('*').order('tanggal_bayar', { ascending: false }),
-          state.supabase.from('pembayaran_detail').select('*'),
+        const [penData, desaData, dusunData, pelData, payData, detData, resSet] = await Promise.all([
+          fetchAllRows('penagih', 'nama', true),
+          fetchAllRows('desa', 'nama_desa', true),
+          fetchAllRows('dusun', 'nama_dusun', true),
+          fetchAllRows('pelanggan', 'nama_pelanggan', true),
+          fetchAllRows('pembayaran', 'tanggal_bayar', false),
+          fetchAllRows('pembayaran_detail', null, true),
           state.supabase.from('pengaturan').select('*').eq('id', 1).maybeSingle()
         ]);
 
-        const firstErr = [resPen, resDesa, resDusun, resPel, resPay, resDet, resSet].find(r => r.error);
-        if (firstErr) throw firstErr.error;
+        if (resSet.error) throw resSet.error;
 
-        state.data.penagih = resPen.data || [];
-        state.data.desa = resDesa.data || [];
-        state.data.dusun = resDusun.data || [];
-        state.data.pelanggan = resPel.data || [];
-        state.data.pembayaran = resPay.data || [];
-        state.data.pembayaran_detail = resDet.data || [];
+        state.data.penagih = penData;
+        state.data.desa = desaData;
+        state.data.dusun = dusunData;
+        state.data.pelanggan = pelData;
+        state.data.pembayaran = payData;
+        state.data.pembayaran_detail = detData;
         if (resSet.data) state.data.pengaturan = resSet.data;
 
         if (!silent) showToast('Data berhasil disegarkan dari Supabase', 'success');
@@ -2840,6 +2877,34 @@
         )).join('')
         : `<tr><td colspan="9" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
 
+      const mobileCardsHtml = filtered.length
+        ? filtered.map((c, idx) => (
+          `<div class="glass-card billing-card">` +
+            `<div class="billing-card-top">` +
+              `<div>` +
+                `<div style="font-size:11px;color:var(--text-muted);font-weight:700;">#${idx + 1} • ${escHtml(c.kode_pelanggan || '-')}</div>` +
+                `<h4 class="billing-name">${escHtml(c.nama_pelanggan)}</h4>` +
+                `<div class="billing-meta">` +
+                  `${escHtml(getDesaName(c.desa_id))} • ${escHtml(getDusunName(c.dusun_id))}` +
+                  `${c.patokan ? `<br>Patokan: ${escHtml(c.patokan)}` : ''}` +
+                  `<br>WA: ${escHtml(c.no_wa)} • Mulai: ${escHtml(formatYM(c.mulai_tagihan, true))}` +
+                  `<br>Penagih: <strong>${escHtml(getPenagihName(c.penagih_id))}</strong>` +
+                `</div>` +
+              `</div>` +
+              `<span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span>` +
+            `</div>` +
+            `<div class="billing-price-row">` +
+              `<span>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Tarif Lama' : 'Tarif Baru'})</span>` +
+              `<strong>${formatRp(c.nominal_tagihan)}/bln</strong>` +
+            `</div>` +
+            `<div class="billing-actions">` +
+              `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button>` +
+              `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
+            `</div>` +
+          `</div>`
+        )).join('')
+        : `<div class="glass-card empty-state">Belum ada data pelanggan sesuai filter.</div>`;
+
       container.innerHTML = (
         `<div class="page-section">` +
           `<div class="glass-card card-panel">` +
@@ -2867,7 +2932,7 @@
             `</div>` +
           `</div>` +
 
-          `<div class="glass-card card-panel">` +
+          `<div class="glass-card card-panel cust-desktop-table">` +
             `<div class="table-wrap">` +
               `<table>` +
                 `<thead>` +
@@ -2887,6 +2952,8 @@
               `</table>` +
             `</div>` +
           `</div>` +
+
+          `<div class="cust-mobile-list">${mobileCardsHtml}</div>` +
         `</div>`
       );
 
