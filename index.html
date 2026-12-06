@@ -1372,6 +1372,7 @@
           jumlah_tv: 2,
           jenis_tarif: 'baru',
           nominal_tagihan: 50000,
+          awal_pasang: '15/09/2018',
           mulai_tagihan: prevYM,
           penagih_id: 'pen-1',
           status_aktif: true
@@ -1387,6 +1388,7 @@
           jumlah_tv: 1,
           jenis_tarif: 'lama',
           nominal_tagihan: 30000,
+          awal_pasang: '28/10/2019',
           mulai_tagihan: prevYM,
           penagih_id: 'pen-2',
           status_aktif: true
@@ -2616,7 +2618,13 @@
           `<div class="glass-card card-panel">` +
             `<div class="panel-header">` +
               `<h3 class="panel-title">Daftar Penagihan Pelanggan</h3>` +
-              renderMonthSwitcherHtml('bill') +
+              `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+                renderMonthSwitcherHtml('bill') +
+                `<button type="button" id="btn-export-bill-pdf" class="btn btn-primary btn-sm">` +
+                  `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>` +
+                  `<span>Cetak PDF</span>` +
+                `</button>` +
+              `</div>` +
             `</div>` +
 
             `<div class="filter-bar">` +
@@ -2671,6 +2679,7 @@
         document.getElementById('bill-penagih').onchange = (e) => { state.filters.penagihId = e.target.value; state.limits.penagihan = 50; renderPenagihanListOnly(); };
       }
       document.getElementById('btn-connect-bt-inline').onclick = () => connectBluetoothPrinter();
+      document.getElementById('btn-export-bill-pdf').onclick = () => exportPenagihanPdf();
 
       // Event delegation: 1 listener untuk ribuan kartu
       document.getElementById('bill-list-wrap').onclick = (e) => {
@@ -2688,6 +2697,75 @@
           renderPenagihanListOnly();
         }
       };
+    }
+
+    function exportPenagihanPdf() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Library PDF belum termuat, pastikan koneksi internet aktif.', 'error');
+        return;
+      }
+      const list = getFilteredPenagihanCustomers();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const usaha = state.data.pengaturan.nama_usaha || 'PESONA TV';
+
+      const statusLabel = state.filters.status === 'belum'
+        ? 'Belum Bayar'
+        : (state.filters.status === 'sudah' ? 'Sudah Bayar' : 'Semua Status');
+      const desaLabel = state.filters.desaId === 'semua' ? 'Semua Desa' : getDesaName(state.filters.desaId);
+      const penagihLabel = state.session?.role === 'kasir'
+        ? state.session.nama
+        : (state.filters.penagihId === 'semua' ? 'Semua Penagih' : getPenagihName(state.filters.penagihId));
+
+      let totalNominal = 0;
+      const bodyRows = list.map((c, idx) => {
+        const paidDet = getPaidDetailForCustomerMonth(c.id, state.selectedYM);
+        const paymentObj = paidDet ? state.indexes.pembayaranMap.get(paidDet.pembayaran_id) : null;
+        const unpaidAll = paidDet ? [] : getUnpaidMonthsForCustomer(c, state.selectedYM);
+        const nom = Number(c.nominal_tagihan) || 0;
+        totalNominal += nom;
+
+        const desaNama = getDesaName(c.desa_id);
+        const dusunNama = getDusunName(c.dusun_id);
+        const wilayah = (dusunNama && dusunNama !== '-' && dusunNama !== desaNama) ? `${desaNama} / ${dusunNama}` : desaNama;
+        const ketStatus = paidDet && paymentObj
+          ? `Lunas (${paymentObj.jumlah_bulan} bln)`
+          : (unpaidAll.length > 1 ? `Tunggak ${unpaidAll.length} bln` : 'Belum Bayar');
+
+        return [
+          idx + 1,
+          c.kode_pelanggan || '-',
+          c.nama_pelanggan,
+          wilayah,
+          c.patokan || '-',
+          c.no_wa || '-',
+          `${c.jumlah_tv} TV`,
+          formatRp(nom),
+          paidDet ? 'Sudah Bayar' : 'Belum Bayar',
+          ketStatus,
+          getPenagihName(c.penagih_id)
+        ];
+      });
+
+      doc.setFontSize(14);
+      doc.text(`${usaha} - Daftar Penagihan (${formatYM(state.selectedYM)})`, 14, 14);
+      doc.setFontSize(9.5);
+      doc.text(
+        `Filter: ${statusLabel} | Desa: ${desaLabel} | Penagih: ${penagihLabel} | Total: ${list.length} Plg (${formatRp(totalNominal)}/bln)`,
+        14,
+        20
+      );
+
+      doc.autoTable({
+        startY: 24,
+        head: [['No', 'ID Plg', 'Nama Pelanggan', 'Desa / Dusun', 'Patokan', 'No WA', 'TV', 'Tarif/Bln', 'Status', 'Keterangan', 'Penagih']],
+        body: bodyRows.length ? bodyRows : [['-', '-', 'Tidak ada data sesuai filter', '-', '-', '-', '-', '-', '-', '-', '-']],
+        theme: 'grid',
+        styles: { fontSize: 7.8 }
+      });
+
+      doc.save(`Penagihan-${usaha.replace(/\s+/g, '-')}-${state.selectedYM}.pdf`);
+      showToast('PDF Daftar Penagihan berhasil diunduh', 'success');
     }
 
     function openBayarModal(custId) {
@@ -2954,6 +3032,7 @@
         nama: cust.nama_pelanggan || '-',
         alamatCust,
         paket: `${cust.jumlah_tv || 1} TV`,
+        awalPasang: cust.awal_pasang || '-',
         bulanTxt,
         durasi: `${payObj.jumlah_bulan || 1} Bulan`,
         totalBayar: formatRp(payObj.total_bayar)
@@ -2976,6 +3055,7 @@
         padBetween('Nama', r.nama),
         padBetween('Alamat', r.alamatCust),
         padBetween('Paket', r.paket),
+        padBetween('Awal Pasang', r.awalPasang),
         line,
         padBetween('Bulan', r.bulanTxt),
         padBetween('Durasi', r.durasi),
@@ -3076,6 +3156,7 @@
           encoder.encode(`${padBetween('Nama', r.nama)}\n`),
           encoder.encode(`${padBetween('Alamat', r.alamatCust)}\n`),
           encoder.encode(`${padBetween('Paket', r.paket)}\n`),
+          encoder.encode(`${padBetween('Awal Pasang', r.awalPasang)}\n`),
           encoder.encode(`${line}\n`),
           encoder.encode(`${padBetween('Bulan', r.bulanTxt)}\n`),
           encoder.encode(`${padBetween('Durasi', r.durasi)}\n`),
@@ -3435,12 +3516,18 @@
                   `</div>` +
                 `</div>` +
 
-                `<div class="form-group">` +
-                  `<label class="form-label">Status Pelanggan <span class="req-star">*</span></label>` +
-                  `<select id="cf-status" class="form-control">` +
-                    `<option value="true" ${existing?.status_aktif !== false ? 'selected' : ''}>Aktif</option>` +
-                    `<option value="false" ${existing?.status_aktif === false ? 'selected' : ''}>Tidak Aktif</option>` +
-                  `</select>` +
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Awal Pemasangan (Opsional)</label>` +
+                    `<input id="cf-awal-pasang" type="text" class="form-control" placeholder="DD/MM/YYYY (misal: 15/09/2018)" value="${escHtml(existing?.awal_pasang || '')}" />` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Status Pelanggan <span class="req-star">*</span></label>` +
+                    `<select id="cf-status" class="form-control">` +
+                      `<option value="true" ${existing?.status_aktif !== false ? 'selected' : ''}>Aktif</option>` +
+                      `<option value="false" ${existing?.status_aktif === false ? 'selected' : ''}>Tidak Aktif</option>` +
+                    `</select>` +
+                  `</div>` +
                 `</div>` +
               `</div>` +
               `<div class="modal-footer">` +
@@ -3520,6 +3607,7 @@
           jumlah_tv: jumlahTv,
           jenis_tarif: jenisTarif,
           nominal_tagihan: nominal,
+          awal_pasang: document.getElementById('cf-awal-pasang').value.trim(),
           mulai_tagihan: mulaiTagih,
           penagih_id: penagihEl.value || null,
           status_aktif: document.getElementById('cf-status').value === 'true'
@@ -3761,6 +3849,17 @@
         XLSX.writeFile(wb, 'Template-Pelanggan-PESONA-TV.xlsx');
       };
 
+      function normalizeAwalPasang(val) {
+        if (typeof val === 'number' && window.XLSX && XLSX.SSF) {
+          const d = XLSX.SSF.parse_date_code(val);
+          if (d && d.y && d.m && d.d) {
+            return `${String(d.d).padStart(2, '0')}/${String(d.m).padStart(2, '0')}/${d.y}`;
+          }
+        }
+        const s = String(val ?? '').trim();
+        return s === '-' ? '' : s;
+      }
+
       function normalizeMulaiTagihan(val) {
         if (typeof val === 'number' && window.XLSX && XLSX.SSF) {
           const d = XLSX.SSF.parse_date_code(val);
@@ -3828,12 +3927,13 @@
                 tv
               );
 
+              const awalPasang = normalizeAwalPasang(lowerMap.awal_pasang);
               const mulai = normalizeMulaiTagihan(lowerMap.mulai_tagihan);
               const penagihNama = String(lowerMap.nama_kolektor ?? lowerMap.penagih ?? '').trim();
               const statusRaw = String(lowerMap.status_aktif ?? 'aktif').trim().toLowerCase();
               const aktif = !(statusRaw === 'false' || statusRaw === '0' || statusRaw.includes('non') || statusRaw.includes('tidak'));
 
-              return { kode, nama, desa, dusun, wa, patokan, tv, jenisTarif, nominal, mulai, penagihNama, aktif };
+              return { kode, nama, desa, dusun, wa, patokan, tv, jenisTarif, nominal, awalPasang, mulai, penagihNama, aktif };
             }).filter(r => {
               if (!r.nama || !r.desa) return false;
               if (r.kode) {
@@ -3948,6 +4048,7 @@
               jumlah_tv: r.tv,
               jenis_tarif: r.jenisTarif,
               nominal_tagihan: r.nominal,
+              awal_pasang: r.awalPasang,
               mulai_tagihan: r.mulai,
               penagih_id: penagihId,
               status_aktif: r.aktif
