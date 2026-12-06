@@ -1,0 +1,3898 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PESONA TV" />
+  <title>PESONA TV - Sistem Penagihan TV Kabel</title>
+
+  <!-- PWA Manifest Data URI -->
+  <link id="pwa-manifest" rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22PESONA%20TV%20-%20Penagihan%20TV%20Kabel%22%2C%22short_name%22%3A%22PESONA%20TV%22%2C%22description%22%3A%22Aplikasi%20Penagihan%20TV%20Kabel%20PESONA%20TV%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22orientation%22%3A%22portrait%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20512%20512'%3E%3Crect%20width%3D'512'%20height%3D'512'%20rx%3D'112'%20fill%3D'%230f172a'%2F%3E%3Cpath%20d%3D'M128%20176h256a32%2032%200%200%201%2032%2032v144a32%2032%200%200%201-32%2032H128a32%2032%200%200%201-32-32V208a32%2032%200%200%201%2032-32zm64-64l64%2064%2064-64'%20fill%3D'none'%20stroke%3D'%2338bdf8'%20stroke-width%3D'28'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%20512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+
+  <!-- Fonts & CDN Libraries (PDF & Excel/CSV) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-gradient: radial-gradient(circle at 10% 10%, rgba(14, 165, 233, 0.10), transparent 40%),
+                     radial-gradient(circle at 90% 15%, rgba(16, 185, 129, 0.08), transparent 40%),
+                     linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      --glass-bg: rgba(255, 255, 255, 0.78);
+      --glass-bg-strong: rgba(255, 255, 255, 0.92);
+      --glass-border: rgba(148, 163, 184, 0.28);
+      --glass-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.10);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.13);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --table-border: rgba(148, 163, 184, 0.35);
+      --table-stripe: rgba(248, 250, 252, 0.85);
+      --input-bg: rgba(255, 255, 255, 0.9);
+      --sidebar-width: 256px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-gradient: radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.12), transparent 42%),
+                     radial-gradient(circle at 90% 15%, rgba(16, 185, 129, 0.10), transparent 42%),
+                     linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+      --glass-bg: rgba(15, 23, 42, 0.78);
+      --glass-bg-strong: rgba(30, 41, 59, 0.92);
+      --glass-border: rgba(148, 163, 184, 0.18);
+      --glass-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.55);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.15);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --table-border: rgba(148, 163, 184, 0.22);
+      --table-stripe: rgba(30, 41, 59, 0.55);
+      --input-bg: rgba(15, 23, 42, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-primary);
+      background: var(--bg-page);
+    }
+
+    /* Full-page fixed shell covering Blogger default elements without editing XML */
+    #pesona-app-root {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glassmorphism Utilities */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: var(--radius-lg);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* Preview Banner */
+    .preview-banner {
+      background: linear-gradient(90deg, #0284c7, #0f766e);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .preview-pill {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    /* Buttons & Inputs */
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: var(--glass-bg-strong);
+      color: var(--text-primary);
+      border-color: var(--glass-border);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-soft {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg-strong);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .icon-btn.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .spin {
+      animation: spin360 0.8s linear infinite;
+    }
+
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .req-star {
+      color: var(--danger);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Login Screen */
+    .login-view {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 28px 24px;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0284c7, #0f172a);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(2, 132, 199, 0.25);
+    }
+
+    .login-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .quick-login-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--glass-border);
+    }
+
+    .quick-login-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* App Shell Layout (Desktop Sidebar + Mobile Bottom Nav) */
+    .app-shell {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px;
+      border-right: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 10;
+    }
+
+    .sidebar-nav {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .nav-item:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .nav-item.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.45);
+    }
+
+    .sidebar-user {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      font-size: 12.5px;
+    }
+
+    .main-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .topbar {
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      z-index: 9;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mobile-brand-badge {
+      display: none;
+    }
+
+    .topbar-title-wrap {
+      min-width: 0;
+    }
+
+    .topbar-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .topbar-subtitle {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      padding-bottom: 36px;
+    }
+
+    /* Bottom Navigation Bar (Mobile) */
+    .bottom-nav {
+      display: none;
+    }
+
+    @media (max-width: 820px) {
+      .sidebar {
+        display: none;
+      }
+
+      .mobile-brand-badge {
+        display: flex;
+      }
+
+      .main-scroll {
+        padding: 14px 12px 92px;
+      }
+
+      .bottom-nav {
+        display: flex;
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        z-index: 30;
+        padding: 6px;
+        border-radius: 20px;
+        background: var(--glass-bg-strong);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 14px 35px -8px rgba(15, 23, 42, 0.25);
+        justify-content: space-around;
+        gap: 4px;
+      }
+
+      .bottom-nav-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 8px 4px;
+        border: none;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 10.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .bottom-nav-item.active {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+    }
+
+    /* Dashboard & Content Components */
+    .page-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .greeting-bar {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .greeting-text h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .greeting-text p {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .month-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      padding: 5px;
+      border-radius: 14px;
+    }
+
+    .month-switcher select {
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 6px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .month-switcher select option {
+      background: var(--bg-page);
+      color: var(--text-primary);
+    }
+
+    /* Summary Grid (2-3 Cols Compact, Anti-Vertical Stack) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stats-grid .stat-card-wide-mobile {
+        grid-column: span 2;
+      }
+    }
+
+    .stat-card {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stat-value {
+      font-size: clamp(18px, 2.6vw, 24px);
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .stat-note {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .card-panel {
+      padding: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Tables & Excel-Style Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--table-border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(11px, 1.4vw, 13px);
+    }
+
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--table-border);
+      vertical-align: middle;
+    }
+
+    thead th {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--table-stripe);
+    }
+
+    .excel-table th,
+    .excel-table td {
+      border: 1px solid var(--table-border);
+    }
+
+    .excel-table thead th {
+      background: rgba(5, 150, 105, 0.14);
+      color: var(--text-primary);
+      text-align: center;
+    }
+
+    .excel-table tfoot td {
+      font-weight: 800;
+      background: var(--accent-soft);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-success {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .badge-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge-info {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge-muted {
+      background: rgba(148, 163, 184, 0.18);
+      color: var(--text-secondary);
+    }
+
+    /* Toolbar Filters */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(3, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .filter-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .filter-bar .search-box-wrap {
+        grid-column: span 2;
+      }
+    }
+
+    .action-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Billing Cards on Mobile / Table on Desktop */
+    .billing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .billing-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .billing-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .billing-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .billing-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.45;
+    }
+
+    .billing-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--table-stripe);
+      border: 1px solid var(--table-border);
+      font-size: 12.5px;
+    }
+
+    .billing-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    /* Two-column Settings Grid */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000010;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .modal-box.wide {
+      max-width: 780px;
+    }
+
+    .modal-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 13px 18px;
+      border-top: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Info Box */
+    .info-callout {
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      border: 1px solid var(--glass-border);
+      background: var(--accent-soft);
+      color: var(--text-primary);
+    }
+
+    .info-callout.warn {
+      background: var(--warning-soft);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Receipt Preview (58mm simulation) */
+    .receipt-paper {
+      width: 100%;
+      max-width: 280px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #111827;
+      padding: 14px 12px;
+      border-radius: 8px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      line-height: 1.4;
+      border: 1px dashed #94a3b8;
+      white-space: pre-wrap;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1000050;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+      width: calc(100% - 32px);
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      padding: 11px 14px;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      animation: slideInToast 0.22s ease;
+    }
+
+    .toast-success { background: #059669; }
+    .toast-error { background: #dc2626; }
+    .toast-info { background: #0284c7; }
+    .toast-warning { background: #d97706; }
+
+    @keyframes slideInToast {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="pesona-app-root">
+    <!-- Preview Mode Indicator (Dihapus/disembunyikan otomatis saat IS_PREVIEW = false) -->
+    <div id="preview-banner" class="preview-banner hidden">
+      <span class="preview-pill">Mode Preview Aktif</span>
+      <span>Data tersimpan sementara di memori browser. Ubah <code>IS_PREVIEW = false</code> untuk koneksi Supabase asli.</span>
+    </div>
+
+    <!-- LOGIN VIEW -->
+    <div id="login-view" class="login-view">
+      <div class="glass-card login-card">
+        <div class="login-topbar">
+          <div class="brand-logo">
+            <div class="brand-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="3"></rect>
+                <polyline points="17 2 12 7 7 2"></polyline>
+              </svg>
+            </div>
+            <div>
+              <div style="font-size: 18px; font-weight: 800; letter-spacing: -0.02em;">PESONA TV</div>
+              <div style="font-size: 11.5px; color: var(--text-muted);">Penagihan TV Kabel Digital</div>
+            </div>
+          </div>
+          <button type="button" class="icon-btn" id="btn-theme-login" title="Ganti Tema Terang/Gelap" aria-label="Ganti Tema">
+            <span class="theme-icon-slot"></span>
+          </button>
+        </div>
+
+        <form id="login-form" autocomplete="on">
+          <div class="form-group">
+            <label class="form-label" for="login-username">Username <span class="req-star">*</span></label>
+            <input id="login-username" name="username" type="text" class="form-control" autocomplete="username" placeholder="Masukkan username Anda" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password <span class="req-star">*</span></label>
+            <input id="login-password" name="password" type="password" class="form-control" autocomplete="current-password" placeholder="Masukkan password" required />
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; font-size:12px; color:var(--text-muted);">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input id="login-remember" type="checkbox" checked />
+              <span>Tetap masuk di perangkat ini</span>
+            </label>
+          </div>
+          <button type="submit" id="btn-login-submit" class="btn btn-primary" style="width:100%; padding:12px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            <span>Masuk ke Aplikasi</span>
+          </button>
+        </form>
+
+        <div id="pwa-install-login-wrap" class="hidden" style="margin-top: 12px;">
+          <button type="button" class="btn btn-outline btn-install-pwa" style="width:100%;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Install Aplikasi di HP (Chrome PWA)</span>
+          </button>
+        </div>
+
+        <!-- Quick Login Preview (Hanya tampil saat IS_PREVIEW = true) -->
+        <div id="quick-login-box" class="quick-login-box hidden">
+          <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-align: center;">Pintasan Uji Coba (Mode Preview)</div>
+          <div class="quick-login-grid">
+            <button type="button" id="btn-quick-admin" class="btn btn-soft btn-sm">Masuk Admin</button>
+            <button type="button" id="btn-quick-kasir" class="btn btn-outline btn-sm">Masuk Penagih</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN APP SHELL -->
+    <div id="app-shell" class="app-shell hidden">
+      <!-- Fixed Desktop Sidebar -->
+      <aside class="sidebar">
+        <div class="brand-logo" style="padding: 4px 6px;">
+          <div class="brand-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="3"></rect>
+              <polyline points="17 2 12 7 7 2"></polyline>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size: 16px; font-weight: 800;">PESONA TV</div>
+            <div style="font-size: 11px; color: var(--text-muted);">Penagihan TV Kabel</div>
+          </div>
+        </div>
+
+        <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+        <div id="pwa-install-sidebar-wrap" class="hidden" style="margin-bottom: 10px;">
+          <button type="button" class="btn btn-soft btn-sm btn-install-pwa" style="width: 100%;">
+            <span>Install Aplikasi (PWA)</span>
+          </button>
+        </div>
+
+        <div class="sidebar-user">
+          <div id="sidebar-user-name" style="font-weight: 800; font-size: 13px;">-</div>
+          <div id="sidebar-user-role" style="color: var(--text-muted); font-size: 11px; margin-top: 2px;">-</div>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="main-column">
+        <!-- Global Topbar (Tampil di semua halaman) -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <div class="brand-icon mobile-brand-badge" style="width:36px; height:36px; border-radius:11px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="14" rx="3"></rect>
+                <polyline points="17 2 12 7 7 2"></polyline>
+              </svg>
+            </div>
+            <div class="topbar-title-wrap">
+              <h1 id="topbar-title" class="topbar-title">Dashboard</h1>
+              <p id="topbar-subtitle" class="topbar-subtitle">PESONA TV</p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <button type="button" id="btn-global-printer" class="icon-btn" title="Status Printer Bluetooth 58mm" aria-label="Printer Bluetooth">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+            </button>
+            <button type="button" id="btn-global-refresh" class="icon-btn" title="Refresh Data" aria-label="Refresh Data">
+              <svg id="refresh-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+            <button type="button" id="btn-global-theme" class="icon-btn" title="Ganti Tema Terang/Gelap" aria-label="Ganti Tema">
+              <span class="theme-icon-slot"></span>
+            </button>
+            <button type="button" id="btn-global-logout" class="icon-btn danger" title="Keluar" aria-label="Keluar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Dynamic Page Container -->
+        <main id="main-content" class="main-scroll"></main>
+      </div>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav id="bottom-nav" class="bottom-nav"></nav>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="modal-root" class="hidden"></div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    // KONFIGURASI APLIKASI
+    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
+    const SUPABASE_URL = "https://vjaqjjbqmoergdygclje.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_4D6szRgqMhv46OhE7Itrsg_M_i_-yU6";
+    const ADMIN_INTERNAL_DOMAIN = "pesonatv.local";
+
+    // =========================================================================
+    // SERVICE WORKER DINAMIS VIA BLOB (PWA 1 FILE)
+    // =========================================================================
+    (function registerDynamicServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        const swCode = [
+          "const CACHE_NAME = 'pesonatv-pwa-v1';",
+          "self.addEventListener('install', (e) => { self.skipWaiting(); });",
+          "self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });",
+          "self.addEventListener('fetch', (e) => { e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });"
+        ].join("\n");
+        const blob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(() => {
+          // Abaikan diam-diam bila host pihak ketiga membatasi blob service worker
+        });
+      } catch (_) {}
+    })();
+
+    // =========================================================================
+    // STATE APLIKASI
+    // =========================================================================
+    const nowDate = new Date();
+    const currentYM = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`;
+
+    const state = {
+      supabase: null,
+      session: null, // { role: 'admin' | 'kasir', id, nama, username }
+      activeMenu: 'dashboard',
+      selectedYM: currentYM,
+      deferredPrompt: null,
+      printer: {
+        device: null,
+        characteristic: null,
+        name: ''
+      },
+      filters: {
+        search: '',
+        status: 'belum', // belum | sudah | semua
+        desaId: 'semua',
+        penagihId: 'semua',
+        custSearch: '',
+        custDesaId: 'semua',
+        custPenagihId: 'semua',
+        custStatus: 'semua'
+      },
+      data: {
+        penagih: [],
+        desa: [],
+        dusun: [],
+        pelanggan: [],
+        pembayaran: [],
+        pembayaran_detail: [],
+        pengaturan: {
+          id: 1,
+          nama_usaha: 'PESONA TV',
+          subjudul_struk: 'Layanan TV Kabel Digital',
+          footer_struk: 'Terima kasih atas pembayaran Anda.'
+        }
+      }
+    };
+
+    // Data Dummy Minimalis (Hanya aktif saat IS_PREVIEW === true, maksimal 1-2 baris per tabel)
+    function loadMinimalPreviewDummyData() {
+      const prevYM = shiftMonth(currentYM, -1);
+      const nextYM = shiftMonth(currentYM, 1);
+
+      state.data.penagih = [
+        { id: 'pen-1', nama: 'Budi Santoso', username: 'budi', password: '123', no_hp: '081234567801', aktif: true },
+        { id: 'pen-2', nama: 'Andi Wijaya', username: 'andi', password: '123', no_hp: '081234567802', aktif: true }
+      ];
+      state.data.desa = [
+        { id: 'des-1', nama_desa: 'Sukamaju', default_penagih_id: 'pen-1' },
+        { id: 'des-2', nama_desa: 'Karanganyar', default_penagih_id: 'pen-2' }
+      ];
+      state.data.dusun = [
+        { id: 'dus-1', desa_id: 'des-1', nama_dusun: 'Dusun Krajan' },
+        { id: 'dus-2', desa_id: 'des-2', nama_dusun: 'Dusun Tengah' }
+      ];
+      state.data.pelanggan = [
+        {
+          id: 'pel-1',
+          kode_pelanggan: 'PTV-001',
+          nama_pelanggan: 'Slamet Riyadi',
+          desa_id: 'des-1',
+          dusun_id: 'dus-1',
+          no_wa: '081299001122',
+          patokan: 'Depan Masjid Al-Ikhlas',
+          jumlah_tv: 2,
+          jenis_tarif: 'baru',
+          nominal_tagihan: 50000,
+          mulai_tagihan: prevYM,
+          penagih_id: 'pen-1',
+          status_aktif: true
+        },
+        {
+          id: 'pel-2',
+          kode_pelanggan: 'PTV-002',
+          nama_pelanggan: 'Siti Aminah',
+          desa_id: 'des-2',
+          dusun_id: 'dus-2',
+          no_wa: '085677889900',
+          patokan: 'Samping Toko Berkah',
+          jumlah_tv: 1,
+          jenis_tarif: 'lama',
+          nominal_tagihan: 30000,
+          mulai_tagihan: prevYM,
+          penagih_id: 'pen-2',
+          status_aktif: true
+        }
+      ];
+      state.data.pembayaran = [
+        {
+          id: 'pay-1',
+          no_struk: 'STR-202612-001',
+          pelanggan_id: 'pel-1',
+          penagih_id: 'pen-1',
+          bulan_awal: currentYM,
+          jumlah_bulan: 2,
+          bulan_akhir: nextYM,
+          tagihan_selanjutnya: shiftMonth(nextYM, 1),
+          nominal_per_bulan: 50000,
+          total_bayar: 100000,
+          tanggal_bayar: new Date().toISOString()
+        }
+      ];
+      state.data.pembayaran_detail = [
+        { id: 'det-1', pembayaran_id: 'pay-1', pelanggan_id: 'pel-1', periode: currentYM, nominal: 50000 },
+        { id: 'det-2', pembayaran_id: 'pay-1', pelanggan_id: 'pel-1', periode: nextYM, nominal: 50000 }
+      ];
+      state.data.pengaturan = {
+        id: 1,
+        nama_usaha: 'PESONA TV',
+        subjudul_struk: 'Layanan TV Kabel Digital',
+        footer_struk: 'Terima kasih atas kepercayaan Anda.'
+      };
+    }
+
+    // =========================================================================
+    // HELPER UTILITAS (TARIF, TANGGAL, FORMAT RUPIAH, ESCAPE)
+    // =========================================================================
+    const BULAN_ID = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const BULAN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    function hitungTarif(jenisTarif, jumlahTv) {
+      const tv = Math.max(1, Math.min(6, Number(jumlahTv) || 1));
+      const base = jenisTarif === 'lama' ? 30000 : 35000;
+      return base + (tv - 1) * 15000;
+    }
+
+    function formatRp(num) {
+      const n = Number(num) || 0;
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function shiftMonth(ym, delta) {
+      const [yStr, mStr] = String(ym).split('-');
+      let y = Number(yStr);
+      let m = Number(mStr) - 1 + delta;
+      while (m < 0) { m += 12; y -= 1; }
+      while (m > 11) { m -= 12; y += 1; }
+      return `${y}-${String(m + 1).padStart(2, '0')}`;
+    }
+
+    function formatYM(ym, short = false) {
+      if (!ym || !ym.includes('-')) return '-';
+      const [y, m] = ym.split('-').map(Number);
+      const list = short ? BULAN_SHORT : BULAN_ID;
+      return `${list[(m - 1) % 12] || '-'} ${y}`;
+    }
+
+    function ymFromIso(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatDateTimeId(isoStr) {
+      if (!isoStr) return '-';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleString('id-ID', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function getMonthRange(startYM, endYM) {
+      if (!startYM || !endYM || startYM > endYM) return [];
+      const res = [];
+      let cur = startYM;
+      let guard = 0;
+      while (cur <= endYM && guard < 120) {
+        res.push(cur);
+        cur = shiftMonth(cur, 1);
+        guard++;
+      }
+      return res;
+    }
+
+    function normalizeWa(wa) {
+      const digits = String(wa || '').replace(/\D/g, '');
+      if (digits.startsWith('0')) return '62' + digits.slice(1);
+      if (digits.startsWith('62')) return digits;
+      return digits;
+    }
+
+    function uid() {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `toast-item toast-${type}`;
+      el.innerHTML = `<span>${escHtml(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function getGreeting() {
+      const h = new Date().getHours();
+      if (h < 11) return 'Selamat Pagi';
+      if (h < 15) return 'Selamat Siang';
+      if (h < 19) return 'Selamat Sore';
+      return 'Selamat Malam';
+    }
+
+    // =========================================================================
+    // TEMA TERANG / GELAP
+    // =========================================================================
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('pesona_theme', theme);
+      const sunSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+      const moonSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+      document.querySelectorAll('.theme-icon-slot').forEach(el => {
+        el.innerHTML = theme === 'dark' ? sunSvg : moonSvg;
+      });
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    // =========================================================================
+    // KONEKSI SUPABASE & LAYER DATA (PREVIEW vs PRODUKSI)
+    // =========================================================================
+    function initSupabaseClient() {
+      if (IS_PREVIEW) return;
+      if (!SUPABASE_URL || SUPABASE_URL === 'URL_SUPABASE_ANDA' || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === 'ANON_KEY_ANDA') {
+        showToast('Harap isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu!', 'warning');
+        return;
+      }
+      state.supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    async function fetchAllData(silent = false) {
+      if (IS_PREVIEW) {
+        if (!silent) showToast('Data preview disegarkan', 'info');
+        renderApp();
+        return;
+      }
+      if (!state.supabase) return;
+
+      const refreshSvg = document.getElementById('refresh-icon-svg');
+      if (refreshSvg) refreshSvg.classList.add('spin');
+
+      try {
+        const [resPen, resDesa, resDusun, resPel, resPay, resDet, resSet] = await Promise.all([
+          state.supabase.from('penagih').select('*').order('nama', { ascending: true }),
+          state.supabase.from('desa').select('*').order('nama_desa', { ascending: true }),
+          state.supabase.from('dusun').select('*').order('nama_dusun', { ascending: true }),
+          state.supabase.from('pelanggan').select('*').order('nama_pelanggan', { ascending: true }),
+          state.supabase.from('pembayaran').select('*').order('tanggal_bayar', { ascending: false }),
+          state.supabase.from('pembayaran_detail').select('*'),
+          state.supabase.from('pengaturan').select('*').eq('id', 1).maybeSingle()
+        ]);
+
+        const firstErr = [resPen, resDesa, resDusun, resPel, resPay, resDet, resSet].find(r => r.error);
+        if (firstErr) throw firstErr.error;
+
+        state.data.penagih = resPen.data || [];
+        state.data.desa = resDesa.data || [];
+        state.data.dusun = resDusun.data || [];
+        state.data.pelanggan = resPel.data || [];
+        state.data.pembayaran = resPay.data || [];
+        state.data.pembayaran_detail = resDet.data || [];
+        if (resSet.data) state.data.pengaturan = resSet.data;
+
+        if (!silent) showToast('Data berhasil disegarkan dari Supabase', 'success');
+        renderApp();
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memuat data: ' + (err.message || 'Kesalahan jaringan'), 'error');
+      } finally {
+        if (refreshSvg) refreshSvg.classList.remove('spin');
+      }
+    }
+
+    // =========================================================================
+    // AUTENTIKASI HYBRID (ADMIN VIA SUPABASE AUTH, KASIR VIA TABEL PENAGIH)
+    // =========================================================================
+    async function restoreSession() {
+      if (IS_PREVIEW) {
+        const saved = localStorage.getItem('pesona_preview_session');
+        if (saved) {
+          try { state.session = JSON.parse(saved); } catch (_) {}
+        }
+        return;
+      }
+
+      if (!state.supabase) return;
+
+      try {
+        const { data: authData } = await state.supabase.auth.getSession();
+        if (authData && authData.session && authData.session.user) {
+          const email = authData.session.user.email || 'Admin';
+          const shortName = email.split('@')[0];
+          state.session = {
+            role: 'admin',
+            id: authData.session.user.id,
+            nama: shortName.charAt(0).toUpperCase() + shortName.slice(1),
+            username: email
+          };
+          return;
+        }
+      } catch (err) {
+        console.warn('Auth session check error:', err);
+      }
+
+      const savedKasir = localStorage.getItem('pesona_kasir_session');
+      if (savedKasir) {
+        try {
+          const parsed = JSON.parse(savedKasir);
+          const { data: kasirRow, error } = await state.supabase
+            .from('penagih')
+            .select('*')
+            .eq('id', parsed.id)
+            .eq('aktif', true)
+            .maybeSingle();
+          if (!error && kasirRow) {
+            state.session = {
+              role: 'kasir',
+              id: kasirRow.id,
+              nama: kasirRow.nama,
+              username: kasirRow.username
+            };
+          } else {
+            localStorage.removeItem('pesona_kasir_session');
+          }
+        } catch (_) {
+          localStorage.removeItem('pesona_kasir_session');
+        }
+      }
+    }
+
+    async function handleLogin(usernameRaw, password, remember) {
+      const username = usernameRaw.trim();
+      if (!username || !password) {
+        showToast('Username dan password wajib diisi', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-login-submit');
+      btn.disabled = true;
+
+      try {
+        if (IS_PREVIEW) {
+          if (username.toLowerCase() === 'admin') {
+            state.session = { role: 'admin', id: 'admin-preview', nama: 'Administrator', username: 'admin' };
+          } else {
+            const match = state.data.penagih.find(p => p.username.toLowerCase() === username.toLowerCase() && p.password === password && p.aktif);
+            if (!match) throw new Error('Username atau password salah (Preview: admin / budi / andi, pass: 123)');
+            state.session = { role: 'kasir', id: match.id, nama: match.nama, username: match.username };
+          }
+          if (remember) localStorage.setItem('pesona_preview_session', JSON.stringify(state.session));
+          showToast(`Selamat datang, ${state.session.nama}`, 'success');
+          showAppShell();
+          return;
+        }
+
+        if (!state.supabase) throw new Error('Konfigurasi Supabase belum diisi!');
+
+        // 1. Jika input mengandung '@', langsung login sebagai Admin via Supabase Auth
+        if (username.includes('@')) {
+          const { data, error } = await state.supabase.auth.signInWithPassword({
+            email: username,
+            password
+          });
+          if (error) throw new Error('Email atau password Admin salah: ' + error.message);
+          const shortName = username.split('@')[0];
+          state.session = {
+            role: 'admin',
+            id: data.user.id,
+            nama: shortName.charAt(0).toUpperCase() + shortName.slice(1),
+            username
+          };
+        } else {
+          // 2. Cek apakah Username & Password cocok dengan Kasir / Penagih di tabel database
+          const { data: kasirRow, error: kasirErr } = await state.supabase
+            .from('penagih')
+            .select('*')
+            .eq('username', username)
+            .eq('password', password)
+            .maybeSingle();
+
+          if (kasirErr) throw kasirErr;
+
+          if (kasirRow) {
+            if (!kasirRow.aktif) throw new Error('Akun tukang tagih Anda sedang dinonaktifkan Admin.');
+            state.session = {
+              role: 'kasir',
+              id: kasirRow.id,
+              nama: kasirRow.nama,
+              username: kasirRow.username
+            };
+            if (remember) {
+              localStorage.setItem('pesona_kasir_session', JSON.stringify(state.session));
+            }
+          } else {
+            // 3. Jika bukan kasir, coba mapping Username Admin -> email internal @pesonatv.local di Supabase Auth
+            const mappedEmail = `${username.toLowerCase()}@${ADMIN_INTERNAL_DOMAIN}`;
+            const { data: adminData, error: adminErr } = await state.supabase.auth.signInWithPassword({
+              email: mappedEmail,
+              password
+            });
+            if (adminErr) throw new Error('Username atau password tidak ditemukan / salah.');
+            state.session = {
+              role: 'admin',
+              id: adminData.user.id,
+              nama: username.charAt(0).toUpperCase() + username.slice(1),
+              username: mappedEmail
+            };
+          }
+        }
+
+        await fetchAllData(true);
+        showToast(`Selamat datang, ${state.session.nama}`, 'success');
+        showAppShell();
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Gagal masuk', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        if (!IS_PREVIEW && state.supabase && state.session?.role === 'admin') {
+          await state.supabase.auth.signOut();
+        }
+      } catch (_) {}
+      localStorage.removeItem('pesona_kasir_session');
+      localStorage.removeItem('pesona_preview_session');
+      state.session = null;
+      state.activeMenu = 'dashboard';
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      showToast('Anda telah keluar', 'info');
+    }
+
+    // =========================================================================
+    // KALKULASI OPERASIONAL & HELPER DOMAIN
+    // =========================================================================
+    function getDesaName(desaId) {
+      const d = state.data.desa.find(x => x.id === desaId);
+      return d ? d.nama_desa : '-';
+    }
+
+    function getDusunName(dusunId) {
+      const d = state.data.dusun.find(x => x.id === dusunId);
+      return d ? d.nama_dusun : '-';
+    }
+
+    function getPenagihName(penagihId) {
+      const p = state.data.penagih.find(x => x.id === penagihId);
+      return p ? p.nama : '-';
+    }
+
+    function getVisiblePelanggan() {
+      if (state.session?.role === 'kasir') {
+        return state.data.pelanggan.filter(c => c.penagih_id === state.session.id);
+      }
+      return state.data.pelanggan;
+    }
+
+    function getPaidDetailForCustomerMonth(pelangganId, ym) {
+      return state.data.pembayaran_detail.find(d => d.pelanggan_id === pelangganId && d.periode === ym);
+    }
+
+    function getUnpaidMonthsForCustomer(pelanggan, upToYM) {
+      if (!pelanggan.status_aktif || !pelanggan.mulai_tagihan) return [];
+      const months = getMonthRange(pelanggan.mulai_tagihan, upToYM);
+      const paidSet = new Set(
+        state.data.pembayaran_detail
+          .filter(d => d.pelanggan_id === pelanggan.id)
+          .map(d => d.periode)
+      );
+      return months.filter(m => !paidSet.has(m));
+    }
+
+    // =========================================================================
+    // RENDER NAVIGASI & HALAMAN
+    // =========================================================================
+    function showAppShell() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      if (state.session?.role === 'kasir' && !['dashboard', 'penagihan'].includes(state.activeMenu)) {
+        state.activeMenu = 'dashboard';
+      }
+      renderApp();
+    }
+
+    function getMenuDefinitions() {
+      const all = [
+        {
+          id: 'dashboard',
+          label: 'Dashboard',
+          icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>'
+        },
+        {
+          id: 'penagihan',
+          label: 'Penagihan',
+          icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>'
+        },
+        {
+          id: 'pelanggan',
+          label: 'Data Pelanggan',
+          adminOnly: true,
+          icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>'
+        },
+        {
+          id: 'pengaturan',
+          label: 'Pengaturan',
+          adminOnly: true,
+          icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>'
+        }
+      ];
+      return all.filter(m => !m.adminOnly || state.session?.role === 'admin');
+    }
+
+    function renderNavigation() {
+      const menus = getMenuDefinitions();
+      const sidebarNav = document.getElementById('sidebar-nav');
+      const bottomNav = document.getElementById('bottom-nav');
+
+      sidebarNav.innerHTML = menus.map(m => (
+        `<button type="button" class="nav-item ${state.activeMenu === m.id ? 'active' : ''}" data-menu="${m.id}">` +
+        `${m.icon}<span>${m.label}</span></button>`
+      )).join('');
+
+      bottomNav.innerHTML = menus.map(m => (
+        `<button type="button" class="bottom-nav-item ${state.activeMenu === m.id ? 'active' : ''}" data-menu="${m.id}">` +
+        `${m.icon}<span>${m.label}</span></button>`
+      )).join('');
+
+      document.querySelectorAll('[data-menu]').forEach(btn => {
+        btn.onclick = () => {
+          state.activeMenu = btn.getAttribute('data-menu');
+          renderApp();
+        };
+      });
+
+      document.getElementById('sidebar-user-name').textContent = state.session?.nama || '-';
+      document.getElementById('sidebar-user-role').textContent =
+        state.session?.role === 'admin' ? 'Administrator (Akses Penuh)' : 'Tukang Tagih / Kasir';
+
+      const activeDef = menus.find(m => m.id === state.activeMenu) || menus[0];
+      document.getElementById('topbar-title').textContent = activeDef ? activeDef.label : 'PESONA TV';
+      document.getElementById('topbar-subtitle').textContent =
+        `${state.data.pengaturan.nama_usaha || 'PESONA TV'} • ${state.session?.nama || ''}`;
+
+      const printerBtn = document.getElementById('btn-global-printer');
+      if (printerBtn) {
+        const connected = !!(state.printer.characteristic && state.printer.device?.gatt?.connected);
+        printerBtn.style.color = connected ? 'var(--success)' : '';
+        printerBtn.style.borderColor = connected ? 'var(--success)' : '';
+      }
+    }
+
+    function renderMonthSwitcherHtml(idPrefix) {
+      const [selY, selM] = state.selectedYM.split('-').map(Number);
+      const baseYear = nowDate.getFullYear();
+      const years = [];
+      for (let y = baseYear - 3; y <= baseYear + 3; y++) years.push(y);
+
+      const monthOpts = BULAN_ID.map((name, idx) =>
+        `<option value="${idx + 1}" ${selM === idx + 1 ? 'selected' : ''}>${name}</option>`
+      ).join('');
+      const yearOpts = years.map(y =>
+        `<option value="${y}" ${selY === y ? 'selected' : ''}>${y}</option>`
+      ).join('');
+
+      return (
+        `<div class="month-switcher">` +
+          `<button type="button" class="icon-btn" style="width:32px;height:32px;border-radius:9px;" id="${idPrefix}-prev" title="Bulan Sebelumnya">` +
+            `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>` +
+          `</button>` +
+          `<select id="${idPrefix}-month" aria-label="Pilih Bulan">${monthOpts}</select>` +
+          `<select id="${idPrefix}-year" aria-label="Pilih Tahun">${yearOpts}</select>` +
+          `<button type="button" class="icon-btn" style="width:32px;height:32px;border-radius:9px;" id="${idPrefix}-next" title="Bulan Berikutnya">` +
+            `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>` +
+          `</button>` +
+        `</div>`
+      );
+    }
+
+    function bindMonthSwitcherEvents(idPrefix) {
+      const prevBtn = document.getElementById(`${idPrefix}-prev`);
+      const nextBtn = document.getElementById(`${idPrefix}-next`);
+      const mSel = document.getElementById(`${idPrefix}-month`);
+      const ySel = document.getElementById(`${idPrefix}-year`);
+
+      if (prevBtn) prevBtn.onclick = () => { state.selectedYM = shiftMonth(state.selectedYM, -1); renderApp(); };
+      if (nextBtn) nextBtn.onclick = () => { state.selectedYM = shiftMonth(state.selectedYM, 1); renderApp(); };
+      const onChange = () => {
+        const y = ySel.value;
+        const m = String(mSel.value).padStart(2, '0');
+        state.selectedYM = `${y}-${m}`;
+        renderApp();
+      };
+      if (mSel) mSel.onchange = onChange;
+      if (ySel) ySel.onchange = onChange;
+    }
+
+    function renderApp() {
+      if (!state.session) return;
+      renderNavigation();
+      const container = document.getElementById('main-content');
+      if (state.activeMenu === 'dashboard') {
+        renderDashboard(container);
+      } else if (state.activeMenu === 'penagihan') {
+        renderPenagihan(container);
+      } else if (state.activeMenu === 'pelanggan' && state.session.role === 'admin') {
+        renderPelangganPage(container);
+      } else if (state.activeMenu === 'pengaturan' && state.session.role === 'admin') {
+        renderPengaturanPage(container);
+      } else {
+        renderDashboard(container);
+      }
+    }
+
+    // =========================================================================
+    // HALAMAN 1: DASHBOARD
+    // =========================================================================
+    function computeDashboardMetrics() {
+      const isKasir = state.session?.role === 'kasir';
+      const visibleCustomers = getVisiblePelanggan();
+
+      // Total Pelanggan Aktif & Non-Aktif KESELURUHAN (tanpa mengikuti bulan/tahun)
+      const totalAktif = visibleCustomers.filter(c => c.status_aktif).length;
+      const totalNonAktif = visibleCustomers.filter(c => !c.status_aktif).length;
+
+      // Pemasukan Bulan Ini (berdasarkan tanggal_bayar pada bulan & tahun terpilih)
+      const visiblePayments = isKasir
+        ? state.data.pembayaran.filter(p => p.penagih_id === state.session.id)
+        : state.data.pembayaran;
+
+      const paymentsInMonth = visiblePayments.filter(p => ymFromIso(p.tanggal_bayar) === state.selectedYM);
+      const totalPemasukanBulanIni = paymentsInMonth.reduce((sum, p) => sum + (Number(p.total_bayar) || 0), 0);
+
+      // Progres per Tukang Tagih (Model Excel)
+      const penagihList = isKasir
+        ? state.data.penagih.filter(p => p.id === state.session.id)
+        : state.data.penagih;
+
+      const progresRows = penagihList.map(pen => {
+        const custs = state.data.pelanggan.filter(c =>
+          c.penagih_id === pen.id &&
+          c.status_aktif &&
+          (!c.mulai_tagihan || c.mulai_tagihan <= state.selectedYM)
+        );
+        const targetCount = custs.length;
+        const targetNominal = custs.reduce((s, c) => s + (Number(c.nominal_tagihan) || 0), 0);
+
+        let sudahCount = 0;
+        custs.forEach(c => {
+          if (getPaidDetailForCustomerMonth(c.id, state.selectedYM)) sudahCount++;
+        });
+        const belumCount = targetCount - sudahCount;
+
+        const uangMasuk = state.data.pembayaran
+          .filter(p => p.penagih_id === pen.id && ymFromIso(p.tanggal_bayar) === state.selectedYM)
+          .reduce((s, p) => s + (Number(p.total_bayar) || 0), 0);
+
+        return {
+          id: pen.id,
+          nama: pen.nama,
+          aktif: pen.aktif,
+          targetCount,
+          targetNominal,
+          sudahCount,
+          belumCount,
+          uangMasuk
+        };
+      });
+
+      // Pelanggan Bayar Lebih Dari Sebulan (dibayar pada bulan ini atau masa berlakunya aktif melewati bulan ini)
+      const multiMonthRows = visiblePayments
+        .filter(p => Number(p.jumlah_bulan) > 1 && (
+          ymFromIso(p.tanggal_bayar) === state.selectedYM ||
+          (p.bulan_awal <= state.selectedYM && p.bulan_akhir >= state.selectedYM)
+        ))
+        .map(p => {
+          const cust = state.data.pelanggan.find(c => c.id === p.pelanggan_id);
+          return {
+            namaPelanggan: cust ? cust.nama_pelanggan : '(Terhapus)',
+            durasi: `${p.jumlah_bulan} Bulan (${formatYM(p.bulan_awal, true)} - ${formatYM(p.bulan_akhir, true)})`,
+            tagihanSelanjutnya: formatYM(p.tagihan_selanjutnya, true),
+            totalBayar: Number(p.total_bayar) || 0,
+            penagihNama: getPenagihName(p.penagih_id)
+          };
+        });
+
+      // Daftar Pelanggan Menunggak Lengkap (pelanggan aktif yang belum lunas sampai bulan terpilih)
+      const tunggakanRows = [];
+      visibleCustomers.forEach(c => {
+        if (!c.status_aktif) return;
+        const unpaidMonths = getUnpaidMonthsForCustomer(c, state.selectedYM);
+        if (unpaidMonths.length > 0) {
+          tunggakanRows.push({
+            id: c.id,
+            namaPelanggan: c.nama_pelanggan,
+            desa: getDesaName(c.desa_id),
+            dusun: getDusunName(c.dusun_id),
+            noWa: c.no_wa,
+            jumlahBulan: unpaidMonths.length,
+            daftarBulan: unpaidMonths.map(m => formatYM(m, true)).join(', '),
+            estimasiNominal: unpaidMonths.length * (Number(c.nominal_tagihan) || 0),
+            penagihNama: getPenagihName(c.penagih_id)
+          });
+        }
+      });
+      tunggakanRows.sort((a, b) => b.jumlahBulan - a.jumlahBulan);
+
+      return {
+        totalAktif,
+        totalNonAktif,
+        totalPemasukanBulanIni,
+        progresRows,
+        multiMonthRows,
+        tunggakanRows
+      };
+    }
+
+    function renderDashboard(container) {
+      const m = computeDashboardMetrics();
+      const isKasir = state.session?.role === 'kasir';
+
+      const sumTarget = m.progresRows.reduce((s, r) => s + r.targetCount, 0);
+      const sumTargetRp = m.progresRows.reduce((s, r) => s + r.targetNominal, 0);
+      const sumSudah = m.progresRows.reduce((s, r) => s + r.sudahCount, 0);
+      const sumBelum = m.progresRows.reduce((s, r) => s + r.belumCount, 0);
+      const sumUang = m.progresRows.reduce((s, r) => s + r.uangMasuk, 0);
+
+      const progresHtml = m.progresRows.length
+        ? m.progresRows.map((r, idx) => (
+          `<tr>` +
+            `<td class="center">${idx + 1}</td>` +
+            `<td><strong>${escHtml(r.nama)}</strong>${r.aktif ? '' : ' <span class="badge badge-muted">Non-Aktif</span>'}</td>` +
+            `<td class="num">${r.targetCount} plg<br><span style="font-size:11px;color:var(--text-muted);">${formatRp(r.targetNominal)}</span></td>` +
+            `<td class="num"><span class="badge badge-success">${r.sudahCount}</span></td>` +
+            `<td class="num"><span class="badge ${r.belumCount > 0 ? 'badge-warning' : 'badge-muted'}">${r.belumCount}</span></td>` +
+            `<td class="num"><strong>${formatRp(r.uangMasuk)}</strong></td>` +
+          `</tr>`
+        )).join('')
+        : `<tr><td colspan="6" class="empty-state">Belum ada data tukang tagih.</td></tr>`;
+
+      const multiHtml = m.multiMonthRows.length
+        ? m.multiMonthRows.map((r, idx) => (
+          `<tr>` +
+            `<td class="center">${idx + 1}</td>` +
+            `<td><strong>${escHtml(r.namaPelanggan)}</strong></td>` +
+            `<td><span class="badge badge-info">${escHtml(r.durasi)}</span></td>` +
+            `<td><strong>${escHtml(r.tagihanSelanjutnya)}</strong></td>` +
+            `<td class="num"><strong>${formatRp(r.totalBayar)}</strong></td>` +
+            `<td>${escHtml(r.penagihNama)}</td>` +
+          `</tr>`
+        )).join('')
+        : `<tr><td colspan="6" class="empty-state">Belum ada pelanggan yang membayar lebih dari 1 bulan pada periode ini.</td></tr>`;
+
+      const tunggakanHtml = m.tunggakanRows.length
+        ? m.tunggakanRows.map((r, idx) => {
+          const waLink = normalizeWa(r.noWa);
+          return (
+            `<tr>` +
+              `<td class="center">${idx + 1}</td>` +
+              `<td><strong>${escHtml(r.namaPelanggan)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escHtml(r.desa)} - ${escHtml(r.dusun)}</span></td>` +
+              `<td><a href="https://wa.me/${escHtml(waLink)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-weight:600;">${escHtml(r.noWa)}</a></td>` +
+              `<td><span class="badge badge-danger">${r.jumlahBulan} Bulan</span><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${escHtml(r.daftarBulan)}</div></td>` +
+              `<td class="num"><strong style="color:var(--danger);">${formatRp(r.estimasiNominal)}</strong></td>` +
+              `<td>${escHtml(r.penagihNama)}</td>` +
+            `</tr>`
+          );
+        }).join('')
+        : `<tr><td colspan="6" class="empty-state">Tidak ada pelanggan menunggak hingga ${escHtml(formatYM(state.selectedYM))}.</td></tr>`;
+
+      container.innerHTML = (
+        `<div class="page-section">` +
+          `<div class="glass-card greeting-bar">` +
+            `<div class="greeting-text">` +
+              `<h2>${getGreeting()}, ${escHtml(state.session?.nama || '')}!</h2>` +
+              `<p>${isKasir ? 'Ringkasan penagihan khusus wilayah tanggung jawab Anda.' : 'Ringkasan operasional penagihan seluruh pelanggan PESONA TV.'}</p>` +
+            `</div>` +
+            `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+              renderMonthSwitcherHtml('dash') +
+              `<button type="button" id="btn-export-dash-pdf" class="btn btn-primary btn-sm">` +
+                `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>` +
+                `<span>Cetak PDF</span>` +
+              `</button>` +
+            `</div>` +
+          `</div>` +
+
+          `<div class="stats-grid">` +
+            `<div class="glass-card stat-card">` +
+              `<div class="stat-head">` +
+                `<span class="stat-label">Pelanggan Aktif</span>` +
+                `<div class="stat-icon" style="background:var(--success-soft);color:var(--success);">` +
+                  `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>` +
+                `</div>` +
+              `</div>` +
+              `<div class="stat-value" style="color:var(--success);">${m.totalAktif}</div>` +
+              `<div class="stat-note">Keseluruhan (semua periode)</div>` +
+            `</div>` +
+
+            `<div class="glass-card stat-card">` +
+              `<div class="stat-head">` +
+                `<span class="stat-label">Pelanggan Non-Aktif</span>` +
+                `<div class="stat-icon" style="background:var(--danger-soft);color:var(--danger);">` +
+                  `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="18" y1="8" x2="23" y2="13"></line><line x1="23" y1="8" x2="18" y2="13"></line></svg>` +
+                `</div>` +
+              `</div>` +
+              `<div class="stat-value" style="color:var(--danger);">${m.totalNonAktif}</div>` +
+              `<div class="stat-note">Keseluruhan (semua periode)</div>` +
+            `</div>` +
+
+            `<div class="glass-card stat-card stat-card-wide-mobile">` +
+              `<div class="stat-head">` +
+                `<span class="stat-label">Pemasukan (${escHtml(formatYM(state.selectedYM, true))})</span>` +
+                `<div class="stat-icon" style="background:var(--accent-soft);color:var(--accent);">` +
+                  `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>` +
+                `</div>` +
+              `</div>` +
+              `<div class="stat-value" style="color:var(--accent);">${formatRp(m.totalPemasukanBulanIni)}</div>` +
+              `<div class="stat-note">Uang masuk bulan terpilih</div>` +
+            `</div>` +
+          `</div>` +
+
+          `<div class="glass-card card-panel">` +
+            `<div class="panel-header">` +
+              `<h3 class="panel-title">Progres per Tukang Tagih (${escHtml(formatYM(state.selectedYM))})</h3>` +
+              `<span class="badge badge-info">Format Rekap Excel</span>` +
+            `</div>` +
+            `<div class="table-wrap">` +
+              `<table class="excel-table">` +
+                `<thead>` +
+                  `<tr>` +
+                    `<th style="width:42px;">No</th>` +
+                    `<th>Nama Tukang Tagih</th>` +
+                    `<th>Target</th>` +
+                    `<th>Sudah Tagih</th>` +
+                    `<th>Belum Tagih</th>` +
+                    `<th>Total Uang Masuk</th>` +
+                  `</tr>` +
+                `</thead>` +
+                `<tbody>${progresHtml}</tbody>` +
+                `<tfoot>` +
+                  `<tr>` +
+                    `<td colspan="2" class="center">TOTAL</td>` +
+                    `<td class="num">${sumTarget} plg (${formatRp(sumTargetRp)})</td>` +
+                    `<td class="num">${sumSudah} plg</td>` +
+                    `<td class="num">${sumBelum} plg</td>` +
+                    `<td class="num">${formatRp(sumUang)}</td>` +
+                  `</tr>` +
+                `</tfoot>` +
+              `</table>` +
+            `</div>` +
+          `</div>` +
+
+          `<div class="glass-card card-panel">` +
+            `<div class="panel-header">` +
+              `<h3 class="panel-title">Pelanggan Bayar Lebih Dari Sebulan</h3>` +
+              `<span class="badge badge-success">${m.multiMonthRows.length} Transaksi</span>` +
+            `</div>` +
+            `<div class="table-wrap">` +
+              `<table>` +
+                `<thead>` +
+                  `<tr>` +
+                    `<th style="width:42px;">No</th>` +
+                    `<th>Nama Pelanggan</th>` +
+                    `<th>Durasi Bayar</th>` +
+                    `<th>Awal Penagihan Selanjutnya</th>` +
+                    `<th class="num">Total Bayar</th>` +
+                    `<th>Penagih</th>` +
+                  `</tr>` +
+                `</thead>` +
+                `<tbody>${multiHtml}</tbody>` +
+              `</table>` +
+            `</div>` +
+          `</div>` +
+
+          `<div class="glass-card card-panel">` +
+            `<div class="panel-header">` +
+              `<h3 class="panel-title">Daftar Pelanggan Menunggak Lengkap (s/d ${escHtml(formatYM(state.selectedYM, true))})</h3>` +
+              `<span class="badge badge-danger">${m.tunggakanRows.length} Pelanggan</span>` +
+            `</div>` +
+            `<div class="table-wrap">` +
+              `<table>` +
+                `<thead>` +
+                  `<tr>` +
+                    `<th style="width:42px;">No</th>` +
+                    `<th>Pelanggan & Wilayah</th>` +
+                    `<th>No WA</th>` +
+                    `<th>Bulan Menunggak</th>` +
+                    `<th class="num">Estimasi Tagihan</th>` +
+                    `<th>Penagih</th>` +
+                  `</tr>` +
+                `</thead>` +
+                `<tbody>${tunggakanHtml}</tbody>` +
+              `</table>` +
+            `</div>` +
+          `</div>` +
+        `</div>`
+      );
+
+      bindMonthSwitcherEvents('dash');
+      document.getElementById('btn-export-dash-pdf').onclick = () => exportDashboardPdf(m);
+    }
+
+    function exportDashboardPdf(m) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Library PDF belum termuat, pastikan koneksi internet aktif.', 'error');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const usaha = state.data.pengaturan.nama_usaha || 'PESONA TV';
+
+      doc.setFontSize(15);
+      doc.text(`${usaha} - Laporan Operasional Penagihan`, 14, 15);
+      doc.setFontSize(10);
+      doc.text(`Periode: ${formatYM(state.selectedYM)} | Dicetak oleh: ${state.session?.nama || '-'} (${formatDateTimeId(new Date().toISOString())})`, 14, 21);
+
+      doc.autoTable({
+        startY: 26,
+        head: [['Pelanggan Aktif (Semua)', 'Pelanggan Non-Aktif (Semua)', `Pemasukan (${formatYM(state.selectedYM, true)})`, 'Pelanggan Menunggak']],
+        body: [[`${m.totalAktif} Pelanggan`, `${m.totalNonAktif} Pelanggan`, formatRp(m.totalPemasukanBulanIni), `${m.tunggakanRows.length} Pelanggan`]],
+        theme: 'grid',
+        styles: { fontSize: 9 }
+      });
+
+      doc.setFontSize(11);
+      doc.text('1. Progres per Tukang Tagih', 14, doc.lastAutoTable.finalY + 9);
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 12,
+        head: [['No', 'Nama Tukang Tagih', 'Target', 'Sudah Tagih', 'Belum Tagih', 'Total Uang Masuk']],
+        body: m.progresRows.map((r, i) => [
+          i + 1,
+          r.nama,
+          `${r.targetCount} (${formatRp(r.targetNominal)})`,
+          `${r.sudahCount} plg`,
+          `${r.belumCount} plg`,
+          formatRp(r.uangMasuk)
+        ]),
+        theme: 'grid',
+        styles: { fontSize: 8.5 }
+      });
+
+      doc.setFontSize(11);
+      doc.text('2. Pelanggan Bayar Lebih Dari Sebulan', 14, doc.lastAutoTable.finalY + 9);
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 12,
+        head: [['No', 'Nama Pelanggan', 'Durasi Bayar', 'Penagihan Selanjutnya', 'Total Bayar', 'Penagih']],
+        body: m.multiMonthRows.length
+          ? m.multiMonthRows.map((r, i) => [i + 1, r.namaPelanggan, r.durasi, r.tagihanSelanjutnya, formatRp(r.totalBayar), r.penagihNama])
+          : [['-', 'Tidak ada data', '-', '-', '-', '-']],
+        theme: 'grid',
+        styles: { fontSize: 8.5 }
+      });
+
+      doc.setFontSize(11);
+      doc.text('3. Daftar Pelanggan Menunggak Lengkap', 14, doc.lastAutoTable.finalY + 9);
+      doc.autoTable({
+        startY: doc.lastAutoTable.finalY + 12,
+        head: [['No', 'Pelanggan', 'Desa / Dusun', 'No WA', 'Tunggakan', 'Estimasi', 'Penagih']],
+        body: m.tunggakanRows.length
+          ? m.tunggakanRows.map((r, i) => [i + 1, r.namaPelanggan, `${r.desa} - ${r.dusun}`, r.noWa, `${r.jumlahBulan} bln (${r.daftarBulan})`, formatRp(r.estimasiNominal), r.penagihNama])
+          : [['-', 'Tidak ada pelanggan menunggak', '-', '-', '-', '-', '-']],
+        theme: 'grid',
+        styles: { fontSize: 8 }
+      });
+
+      doc.save(`Laporan-${usaha.replace(/\s+/g, '-')}-${state.selectedYM}.pdf`);
+      showToast('PDF Laporan Dashboard berhasil diunduh', 'success');
+    }
+
+    // =========================================================================
+    // HALAMAN 2: PENAGIHAN & BLUETOOTH THERMAL 58MM
+    // =========================================================================
+    function renderPenagihan(container) {
+      const isKasir = state.session?.role === 'kasir';
+      const activeCustomers = getVisiblePelanggan().filter(c => c.status_aktif);
+
+      const q = state.filters.search.trim().toLowerCase();
+      const filtered = activeCustomers.filter(c => {
+        if (state.filters.desaId !== 'semua' && c.desa_id !== state.filters.desaId) return false;
+        if (!isKasir && state.filters.penagihId !== 'semua' && c.penagih_id !== state.filters.penagihId) return false;
+
+        const paidDet = getPaidDetailForCustomerMonth(c.id, state.selectedYM);
+        if (c.mulai_tagihan && c.mulai_tagihan > state.selectedYM && !paidDet) return false;
+        if (state.filters.status === 'belum' && paidDet) return false;
+        if (state.filters.status === 'sudah' && !paidDet) return false;
+
+        if (q) {
+          const hay = [
+            c.nama_pelanggan,
+            c.kode_pelanggan,
+            c.no_wa,
+            c.patokan,
+            getDesaName(c.desa_id),
+            getDusunName(c.dusun_id)
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const desaOptions = state.data.desa.map(d =>
+        `<option value="${escHtml(d.id)}" ${state.filters.desaId === d.id ? 'selected' : ''}>${escHtml(d.nama_desa)}</option>`
+      ).join('');
+
+      const penagihOptions = state.data.penagih.map(p =>
+        `<option value="${escHtml(p.id)}" ${state.filters.penagihId === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`
+      ).join('');
+
+      const cardsHtml = filtered.length
+        ? filtered.map(c => {
+          const paidDet = getPaidDetailForCustomerMonth(c.id, state.selectedYM);
+          const paymentObj = paidDet ? state.data.pembayaran.find(p => p.id === paidDet.pembayaran_id) : null;
+          const unpaidAll = getUnpaidMonthsForCustomer(c, state.selectedYM);
+          const desaNama = getDesaName(c.desa_id);
+          const dusunNama = getDusunName(c.dusun_id);
+          const penagihNama = getPenagihName(c.penagih_id);
+
+          return (
+            `<div class="glass-card billing-card">` +
+              `<div class="billing-card-top">` +
+                `<div>` +
+                  `<h4 class="billing-name">${escHtml(c.nama_pelanggan)}</h4>` +
+                  `<div class="billing-meta">` +
+                    `${escHtml(desaNama)} • ${escHtml(dusunNama)}` +
+                    `${c.patokan ? `<br>Patokan: ${escHtml(c.patokan)}` : ''}` +
+                    `<br>WA: ${escHtml(c.no_wa)} • Penagih: <strong>${escHtml(penagihNama)}</strong>` +
+                  `</div>` +
+                `</div>` +
+                `${paidDet
+                  ? `<span class="badge badge-success">Sudah Bayar</span>`
+                  : `<span class="badge badge-warning">Belum Bayar</span>`}` +
+              `</div>` +
+
+              `<div class="billing-price-row">` +
+                `<span>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Tarif Lama' : 'Tarif Baru'})</span>` +
+                `<strong>${formatRp(c.nominal_tagihan)}/bln</strong>` +
+              `</div>` +
+
+              (!paidDet && unpaidAll.length > 1
+                ? `<div style="font-size:11.5px;color:var(--danger);font-weight:600;">Menunggak ${unpaidAll.length} bulan (s/d ${escHtml(formatYM(state.selectedYM, true))})</div>`
+                : '') +
+
+              (paidDet && paymentObj
+                ? `<div style="font-size:11.5px;color:var(--success);font-weight:600;">Lunas (${paymentObj.jumlah_bulan} bln: ${escHtml(formatYM(paymentObj.bulan_awal, true))} - ${escHtml(formatYM(paymentObj.bulan_akhir, true))}) • Next: ${escHtml(formatYM(paymentObj.tagihan_selanjutnya, true))}</div>`
+                : '') +
+
+              `<div class="billing-actions">` +
+                `<a href="https://wa.me/${escHtml(normalizeWa(c.no_wa))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">WA</a>` +
+                (paidDet && paymentObj
+                  ? `<button type="button" class="btn btn-soft btn-sm btn-show-receipt" data-pay-id="${escHtml(paymentObj.id)}">Struk / Cetak 58mm</button>` +
+                    (state.session.role === 'admin'
+                      ? `<button type="button" class="btn btn-outline btn-sm btn-cancel-pay" style="color:var(--danger);" data-pay-id="${escHtml(paymentObj.id)}">Batal</button>`
+                      : '')
+                  : `<button type="button" class="btn btn-primary btn-sm btn-open-bayar" data-cust-id="${escHtml(c.id)}">Bayar Sekarang</button>`) +
+              `</div>` +
+            `</div>`
+          );
+        }).join('')
+        : `<div class="glass-card empty-state">Tidak ada pelanggan aktif sesuai filter saat ini.</div>`;
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const btReady = !!(navigator.bluetooth);
+
+      container.innerHTML = (
+        `<div class="page-section">` +
+          `<div class="glass-card card-panel">` +
+            `<div class="panel-header">` +
+              `<h3 class="panel-title">Daftar Penagihan Pelanggan</h3>` +
+              renderMonthSwitcherHtml('bill') +
+            `</div>` +
+
+            `<div class="filter-bar">` +
+              `<div class="search-box-wrap">` +
+                `<input type="search" id="bill-search" class="form-control" placeholder="Ketik cari nama, WA, dusun, patokan..." value="${escHtml(state.filters.search)}" />` +
+              `</div>` +
+              `<select id="bill-status" class="form-control">` +
+                `<option value="belum" ${state.filters.status === 'belum' ? 'selected' : ''}>Belum Bayar</option>` +
+                `<option value="sudah" ${state.filters.status === 'sudah' ? 'selected' : ''}>Sudah Bayar</option>` +
+                `<option value="semua" ${state.filters.status === 'semua' ? 'selected' : ''}>Semua Status</option>` +
+              `</select>` +
+              `<select id="bill-desa" class="form-control">` +
+                `<option value="semua">Semua Desa</option>${desaOptions}` +
+              `</select>` +
+              `<select id="bill-penagih" class="form-control" ${isKasir ? 'disabled' : ''}>` +
+                `${isKasir
+                  ? `<option value="${escHtml(state.session.id)}" selected>${escHtml(state.session.nama)}</option>`
+                  : `<option value="semua">Semua Penagih</option>${penagihOptions}`}` +
+              `</select>` +
+            `</div>` +
+
+            (isIOS && !btReady
+              ? `<div class="info-callout warn" style="margin-top:12px;"><strong>Info iPhone/iPad (iOS):</strong> Safari tidak mendukung Bluetooth printer secara langsung. Untuk cetak ke printer thermal 58mm dari iOS, buka link aplikasi ini melalui browser <strong>Bluefy</strong>.</div>`
+              : '') +
+          `</div>` +
+
+          `<div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px;">` +
+            `<span style="font-size:12.5px;color:var(--text-muted);font-weight:600;">Menampilkan ${filtered.length} pelanggan</span>` +
+            `<button type="button" id="btn-connect-bt-inline" class="btn btn-outline btn-sm">` +
+              `${state.printer.device?.gatt?.connected ? 'Printer Terhubung: ' + escHtml(state.printer.name || '58mm') : 'Hubungkan Printer 58mm'}` +
+            `</button>` +
+          `</div>` +
+
+          `<div class="billing-grid">${cardsHtml}</div>` +
+        `</div>`
+      );
+
+      bindMonthSwitcherEvents('bill');
+
+      const searchEl = document.getElementById('bill-search');
+      searchEl.oninput = (e) => {
+        state.filters.search = e.target.value;
+        const pos = e.target.selectionStart;
+        renderPenagihan(container);
+        const newSearch = document.getElementById('bill-search');
+        newSearch.focus();
+        newSearch.setSelectionRange(pos, pos);
+      };
+      document.getElementById('bill-status').onchange = (e) => { state.filters.status = e.target.value; renderPenagihan(container); };
+      document.getElementById('bill-desa').onchange = (e) => { state.filters.desaId = e.target.value; renderPenagihan(container); };
+      if (!isKasir) {
+        document.getElementById('bill-penagih').onchange = (e) => { state.filters.penagihId = e.target.value; renderPenagihan(container); };
+      }
+      document.getElementById('btn-connect-bt-inline').onclick = () => connectBluetoothPrinter();
+
+      document.querySelectorAll('.btn-open-bayar').forEach(btn => {
+        btn.onclick = () => openBayarModal(btn.getAttribute('data-cust-id'));
+      });
+      document.querySelectorAll('.btn-show-receipt').forEach(btn => {
+        btn.onclick = () => openReceiptModal(btn.getAttribute('data-pay-id'));
+      });
+      document.querySelectorAll('.btn-cancel-pay').forEach(btn => {
+        btn.onclick = () => cancelPayment(btn.getAttribute('data-pay-id'));
+      });
+    }
+
+    function openBayarModal(custId) {
+      const cust = state.data.pelanggan.find(c => c.id === custId);
+      if (!cust) return;
+
+      const [initY, initM] = state.selectedYM.split('-').map(Number);
+      const baseYear = nowDate.getFullYear();
+      const years = [];
+      for (let y = baseYear - 2; y <= baseYear + 3; y++) years.push(y);
+
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box">` +
+            `<div class="modal-header">` +
+              `<h3>Pembayaran Tagihan</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<form id="bayar-form">` +
+              `<div class="modal-body">` +
+                `<div class="info-callout" style="margin-bottom:14px;">` +
+                  `<strong>${escHtml(cust.nama_pelanggan)}</strong> (${escHtml(getDesaName(cust.desa_id))} - ${escHtml(getDusunName(cust.dusun_id))})<br>` +
+                  `Tarif: <strong>${formatRp(cust.nominal_tagihan)} / bulan</strong> (${cust.jumlah_tv} TV)` +
+                `</div>` +
+
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Bulan Awal Dibayar</label>` +
+                    `<select id="bayar-bulan" class="form-control">` +
+                      BULAN_ID.map((n, i) => `<option value="${i + 1}" ${initM === i + 1 ? 'selected' : ''}>${n}</option>`).join('') +
+                    `</select>` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Tahun</label>` +
+                    `<select id="bayar-tahun" class="form-control">` +
+                      years.map(y => `<option value="${y}" ${initY === y ? 'selected' : ''}>${y}</option>`).join('') +
+                    `</select>` +
+                  `</div>` +
+                `</div>` +
+
+                `<div class="form-group">` +
+                  `<label class="form-label">Jumlah Bulan Dibayar</label>` +
+                  `<div style="display:flex;gap:8px;align-items:center;">` +
+                    `<button type="button" id="btn-qty-minus" class="btn btn-outline" style="width:44px;">-</button>` +
+                    `<input id="bayar-jumlah-bulan" type="number" min="1" max="36" value="1" class="form-control" style="text-align:center;font-weight:800;font-size:16px;" required />` +
+                    `<button type="button" id="btn-qty-plus" class="btn btn-outline" style="width:44px;">+</button>` +
+                  `</div>` +
+                `</div>` +
+
+                `<div id="bayar-summary-box" class="glass-card" style="padding:13px;background:var(--accent-soft);"></div>` +
+              `</div>` +
+              `<div class="modal-footer">` +
+                `<button type="button" class="btn btn-outline" id="btn-bayar-batal">Batal</button>` +
+                `<button type="submit" class="btn btn-success" id="btn-bayar-simpan">Simpan Pembayaran</button>` +
+              `</div>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+
+      openModal(modalHtml);
+
+      const bulanEl = document.getElementById('bayar-bulan');
+      const tahunEl = document.getElementById('bayar-tahun');
+      const qtyEl = document.getElementById('bayar-jumlah-bulan');
+      const summaryEl = document.getElementById('bayar-summary-box');
+
+      function updateBayarSummary() {
+        const startYM = `${tahunEl.value}-${String(bulanEl.value).padStart(2, '0')}`;
+        const qty = Math.max(1, Math.min(36, parseInt(qtyEl.value, 10) || 1));
+        const endYM = shiftMonth(startYM, qty - 1);
+        const nextYM = shiftMonth(endYM, 1);
+        const total = qty * (Number(cust.nominal_tagihan) || 0);
+
+        const targetMonths = [];
+        for (let i = 0; i < qty; i++) targetMonths.push(shiftMonth(startYM, i));
+        const conflicts = targetMonths.filter(m => getPaidDetailForCustomerMonth(cust.id, m));
+
+        summaryEl.innerHTML = (
+          `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;">` +
+            `<span>Periode Dibayar:</span><strong>${escHtml(formatYM(startYM, true))} s/d ${escHtml(formatYM(endYM, true))}</strong>` +
+          `</div>` +
+          `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;">` +
+            `<span>Penagihan Selanjutnya:</span><strong>${escHtml(formatYM(nextYM))}</strong>` +
+          `</div>` +
+          `<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;border-top:1px dashed var(--glass-border);padding-top:6px;">` +
+            `<span>Total Bayar:</span><span style="color:var(--success);">${formatRp(total)}</span>` +
+          `</div>` +
+          (conflicts.length
+            ? `<div style="margin-top:6px;font-size:11.5px;color:var(--danger);font-weight:700;">Perhatian: Bulan ${conflicts.map(c => formatYM(c, true)).join(', ')} sudah lunas sebelumnya!</div>`
+            : '')
+        );
+      }
+
+      updateBayarSummary();
+      bulanEl.onchange = updateBayarSummary;
+      tahunEl.onchange = updateBayarSummary;
+      qtyEl.oninput = updateBayarSummary;
+      document.getElementById('btn-qty-minus').onclick = () => {
+        qtyEl.value = Math.max(1, (parseInt(qtyEl.value, 10) || 1) - 1);
+        updateBayarSummary();
+      };
+      document.getElementById('btn-qty-plus').onclick = () => {
+        qtyEl.value = Math.min(36, (parseInt(qtyEl.value, 10) || 1) + 1);
+        updateBayarSummary();
+      };
+      document.getElementById('btn-bayar-batal').onclick = closeModal;
+
+      document.getElementById('bayar-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const startYM = `${tahunEl.value}-${String(bulanEl.value).padStart(2, '0')}`;
+        const qty = Math.max(1, Math.min(36, parseInt(qtyEl.value, 10) || 1));
+        const endYM = shiftMonth(startYM, qty - 1);
+        const nextYM = shiftMonth(endYM, 1);
+        const perMonth = Number(cust.nominal_tagihan) || 0;
+        const total = qty * perMonth;
+
+        const targetMonths = [];
+        for (let i = 0; i < qty; i++) targetMonths.push(shiftMonth(startYM, i));
+        const conflicts = targetMonths.filter(m => getPaidDetailForCustomerMonth(cust.id, m));
+        if (conflicts.length) {
+          showToast(`Bulan ${conflicts.map(m => formatYM(m, true)).join(', ')} sudah terbayar! Pilih bulan lain.`, 'error');
+          return;
+        }
+
+        const saveBtn = document.getElementById('btn-bayar-simpan');
+        saveBtn.disabled = true;
+
+        const nowIso = new Date().toISOString();
+        const prefix = `STR-${nowIso.slice(0, 7).replace('-', '')}`;
+        const existingSeq = state.data.pembayaran.filter(p => (p.no_struk || '').startsWith(prefix)).length + 1;
+        const noStruk = `${prefix}-${String(existingSeq).padStart(3, '0')}-${Math.floor(10 + Math.random() * 89)}`;
+        const collectorId = state.session?.role === 'kasir' ? state.session.id : (cust.penagih_id || null);
+
+        const payId = uid('pay');
+        const newPay = {
+          id: payId,
+          no_struk: noStruk,
+          pelanggan_id: cust.id,
+          penagih_id: collectorId,
+          bulan_awal: startYM,
+          jumlah_bulan: qty,
+          bulan_akhir: endYM,
+          tagihan_selanjutnya: nextYM,
+          nominal_per_bulan: perMonth,
+          total_bayar: total,
+          tanggal_bayar: nowIso
+        };
+
+        const newDetails = targetMonths.map(periode => ({
+          id: uid('det'),
+          pembayaran_id: payId,
+          pelanggan_id: cust.id,
+          periode,
+          nominal: perMonth
+        }));
+
+        try {
+          if (!IS_PREVIEW && state.supabase) {
+            const { error: payErr } = await state.supabase.from('pembayaran').insert(newPay);
+            if (payErr) throw payErr;
+            const { error: detErr } = await state.supabase.from('pembayaran_detail').insert(newDetails);
+            if (detErr) throw detErr;
+          }
+
+          state.data.pembayaran.unshift(newPay);
+          state.data.pembayaran_detail.push(...newDetails);
+          closeModal();
+          showToast('Pembayaran berhasil disimpan!', 'success');
+          renderApp();
+          openReceiptModal(payId);
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal menyimpan pembayaran: ' + (err.message || ''), 'error');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      };
+    }
+
+    async function cancelPayment(payId) {
+      if (!confirm('Yakin ingin membatalkan transaksi pembayaran ini?')) return;
+      try {
+        if (!IS_PREVIEW && state.supabase) {
+          const { error } = await state.supabase.from('pembayaran').delete().eq('id', payId);
+          if (error) throw error;
+        }
+        state.data.pembayaran = state.data.pembayaran.filter(p => p.id !== payId);
+        state.data.pembayaran_detail = state.data.pembayaran_detail.filter(d => d.pembayaran_id !== payId);
+        showToast('Pembayaran dibatalkan', 'info');
+        renderApp();
+      } catch (err) {
+        showToast('Gagal membatalkan pembayaran: ' + (err.message || ''), 'error');
+      }
+    }
+
+    // =========================================================================
+    // CETAK STRUK THERMAL BLUETOOTH 58MM (ANDROID CHROME PWA & IOS BLUEFY)
+    // =========================================================================
+    function buildReceiptLines(payObj) {
+      const cust = state.data.pelanggan.find(c => c.id === payObj.pelanggan_id) || {};
+      const cfg = state.data.pengaturan || {};
+      const usaha = (cfg.nama_usaha || 'PESONA TV').toUpperCase();
+      const subjudul = cfg.subjudul_struk || 'Layanan TV Kabel';
+      const footer = cfg.footer_struk || 'Terima kasih.';
+      const penagihNama = getPenagihName(payObj.penagih_id);
+
+      const line = '--------------------------------';
+      const periodeTxt = payObj.jumlah_bulan > 1
+        ? `${formatYM(payObj.bulan_awal, true)} - ${formatYM(payObj.bulan_akhir, true)}`
+        : formatYM(payObj.bulan_awal, true);
+
+      return [
+        usaha,
+        subjudul,
+        line,
+        `No Struk : ${payObj.no_struk}`,
+        `Tanggal  : ${formatDateTimeId(payObj.tanggal_bayar)}`,
+        `Penagih  : ${penagihNama}`,
+        line,
+        `Pelanggan: ${cust.nama_pelanggan || '-'}`,
+        `Wilayah  : ${getDesaName(cust.desa_id)} / ${getDusunName(cust.dusun_id)}`,
+        `Jml TV   : ${cust.jumlah_tv || 1} TV`,
+        `Periode  : ${periodeTxt}`,
+        `Durasi   : ${payObj.jumlah_bulan} Bulan`,
+        `Tarif/Bln: ${formatRp(payObj.nominal_per_bulan)}`,
+        line,
+        `TOTAL    : ${formatRp(payObj.total_bayar)}`,
+        `Next Tag.: ${formatYM(payObj.tagihan_selanjutnya, true)}`,
+        line,
+        footer,
+        '',
+        ''
+      ].join('\n');
+    }
+
+    async function connectBluetoothPrinter() {
+      if (!navigator.bluetooth) {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        showToast(
+          isIOS
+            ? 'Safari iOS tidak mendukung Bluetooth. Gunakan browser Bluefy untuk cetak 58mm.'
+            : 'Browser ini tidak mendukung Web Bluetooth. Gunakan Chrome Android (HTTPS / PWA).',
+          'warning'
+        );
+        return false;
+      }
+
+      try {
+        const optionalServices = [
+          '000018f0-0000-1000-8000-00805f9b34fb',
+          '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+          'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+          '0000ff00-0000-1000-8000-00805f9b34fb'
+        ];
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices
+        });
+        const server = await device.gatt.connect();
+        const services = await server.getPrimaryServices();
+
+        let targetChar = null;
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.properties.write || ch.properties.writeWithoutResponse) {
+              targetChar = ch;
+              break;
+            }
+          }
+          if (targetChar) break;
+        }
+
+        if (!targetChar) throw new Error('Karakteristik tulis printer thermal tidak ditemukan.');
+
+        state.printer.device = device;
+        state.printer.characteristic = targetChar;
+        state.printer.name = device.name || 'Thermal 58mm';
+
+        showToast(`Printer terhubung: ${state.printer.name}`, 'success');
+        renderNavigation();
+        return true;
+      } catch (err) {
+        console.error(err);
+        if (err.name !== 'NotFoundError') {
+          showToast('Gagal menghubungkan printer: ' + (err.message || ''), 'error');
+        }
+        return false;
+      }
+    }
+
+    async function printEscPos58mm(payObj) {
+      if (!state.printer.characteristic || !state.printer.device?.gatt?.connected) {
+        const ok = await connectBluetoothPrinter();
+        if (!ok) return;
+      }
+
+      try {
+        const text = buildReceiptLines(payObj);
+        const encoder = new TextEncoder();
+        const initBytes = new Uint8Array([0x1B, 0x40]); // ESC @ Reset
+        const centerCmd = new Uint8Array([0x1B, 0x61, 0x00]); // Align Left
+        const bodyBytes = encoder.encode(text + '\n\n');
+        const cutFeed = new Uint8Array([0x1B, 0x64, 0x03]); // Feed 3 lines
+
+        const fullPayload = new Uint8Array(initBytes.length + centerCmd.length + bodyBytes.length + cutFeed.length);
+        fullPayload.set(initBytes, 0);
+        fullPayload.set(centerCmd, initBytes.length);
+        fullPayload.set(bodyBytes, initBytes.length + centerCmd.length);
+        fullPayload.set(cutFeed, initBytes.length + centerCmd.length + bodyBytes.length);
+
+        const chunkSize = 20;
+        const ch = state.printer.characteristic;
+        for (let i = 0; i < fullPayload.length; i += chunkSize) {
+          const chunk = fullPayload.slice(i, i + chunkSize);
+          if (ch.properties.writeWithoutResponse) {
+            await ch.writeValueWithoutResponse(chunk);
+          } else {
+            await ch.writeValue(chunk);
+          }
+          await new Promise(r => setTimeout(r, 25));
+        }
+
+        showToast('Struk berhasil dicetak ke printer 58mm!', 'success');
+      } catch (err) {
+        console.error(err);
+        state.printer.characteristic = null;
+        showToast('Gagal mencetak ke printer: ' + (err.message || ''), 'error');
+      }
+    }
+
+    function openReceiptModal(payId) {
+      const payObj = state.data.pembayaran.find(p => p.id === payId);
+      if (!payObj) return;
+      const cust = state.data.pelanggan.find(c => c.id === payObj.pelanggan_id) || {};
+      const receiptText = buildReceiptLines(payObj);
+
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box">` +
+            `<div class="modal-header">` +
+              `<h3>Struk Pembayaran 58mm</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<div class="modal-body">` +
+              `<div class="receipt-paper">${escHtml(receiptText)}</div>` +
+              `<div class="info-callout" style="margin-top:12px;font-size:11.5px;">` +
+                `<strong>Android:</strong> Install aplikasi dari Chrome agar Bluetooth tidak terblokir.<br>` +
+                `<strong>iOS (iPhone):</strong> Buka aplikasi melalui browser <strong>Bluefy</strong> untuk cetak langsung ke printer Bluetooth 58mm.` +
+              `</div>` +
+            `</div>` +
+            `<div class="modal-footer">` +
+              `<button type="button" id="btn-copy-receipt" class="btn btn-outline btn-sm">Salin Teks</button>` +
+              (cust.no_wa
+                ? `<a href="https://wa.me/${escHtml(normalizeWa(cust.no_wa))}?text=${encodeURIComponent(receiptText)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Kirim WA</a>`
+                : '') +
+              `<button type="button" id="btn-print-bt-58" class="btn btn-primary btn-sm">Cetak Bluetooth 58mm</button>` +
+            `</div>` +
+          `</div>` +
+        `</div>`
+      );
+      openModal(modalHtml);
+
+      document.getElementById('btn-copy-receipt').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(receiptText);
+          showToast('Teks struk disalin', 'success');
+        } catch (_) {
+          showToast('Gagal menyalin teks', 'error');
+        }
+      };
+      document.getElementById('btn-print-bt-58').onclick = () => printEscPos58mm(payObj);
+    }
+
+    // =========================================================================
+    // HALAMAN 3: DATA PELANGGAN (ADMIN ONLY)
+    // =========================================================================
+    function renderPelangganPage(container) {
+      const q = state.filters.custSearch.trim().toLowerCase();
+      const filtered = state.data.pelanggan.filter(c => {
+        if (state.filters.custDesaId !== 'semua' && c.desa_id !== state.filters.custDesaId) return false;
+        if (state.filters.custPenagihId !== 'semua' && c.penagih_id !== state.filters.custPenagihId) return false;
+        if (state.filters.custStatus === 'aktif' && !c.status_aktif) return false;
+        if (state.filters.custStatus === 'nonaktif' && c.status_aktif) return false;
+        if (q) {
+          const hay = [
+            c.nama_pelanggan, c.kode_pelanggan, c.no_wa, c.patokan,
+            getDesaName(c.desa_id), getDusunName(c.dusun_id)
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const desaOptions = state.data.desa.map(d =>
+        `<option value="${escHtml(d.id)}" ${state.filters.custDesaId === d.id ? 'selected' : ''}>${escHtml(d.nama_desa)}</option>`
+      ).join('');
+      const penagihOptions = state.data.penagih.map(p =>
+        `<option value="${escHtml(p.id)}" ${state.filters.custPenagihId === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`
+      ).join('');
+
+      const rowsHtml = filtered.length
+        ? filtered.map((c, idx) => (
+          `<tr>` +
+            `<td class="center">${idx + 1}</td>` +
+            `<td><strong>${escHtml(c.nama_pelanggan)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escHtml(c.kode_pelanggan || '')}</span></td>` +
+            `<td>${escHtml(getDesaName(c.desa_id))}<br><span style="font-size:11px;color:var(--text-muted);">${escHtml(getDusunName(c.dusun_id))}${c.patokan ? ' • ' + escHtml(c.patokan) : ''}</span></td>` +
+            `<td>${escHtml(c.no_wa)}</td>` +
+            `<td>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Lama' : 'Baru'})<br><strong>${formatRp(c.nominal_tagihan)}</strong></td>` +
+            `<td>${escHtml(formatYM(c.mulai_tagihan, true))}</td>` +
+            `<td>${escHtml(getPenagihName(c.penagih_id))}</td>` +
+            `<td><span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span></td>` +
+            `<td style="white-space:nowrap;">` +
+              `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button> ` +
+              `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
+            `</td>` +
+          `</tr>`
+        )).join('')
+        : `<tr><td colspan="9" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
+
+      container.innerHTML = (
+        `<div class="page-section">` +
+          `<div class="glass-card card-panel">` +
+            `<div class="action-toolbar" style="margin-bottom:14px;">` +
+              `<h3 class="panel-title">Manajemen Data Pelanggan (${filtered.length})</h3>` +
+              `<div class="btn-group">` +
+                `<button type="button" id="btn-add-cust" class="btn btn-primary btn-sm">+ Tambah Pelanggan</button>` +
+                `<button type="button" id="btn-import-cust" class="btn btn-outline btn-sm">Import Excel / Sheets</button>` +
+                `<button type="button" id="btn-move-collector" class="btn btn-outline btn-sm">Pindah Penagih</button>` +
+                `<button type="button" id="btn-pdf-cust" class="btn btn-soft btn-sm">Print PDF</button>` +
+              `</div>` +
+            `</div>` +
+
+            `<div class="filter-bar">` +
+              `<div class="search-box-wrap">` +
+                `<input type="search" id="cust-search" class="form-control" placeholder="Cari nama, WA, dusun, patokan..." value="${escHtml(state.filters.custSearch)}" />` +
+              `</div>` +
+              `<select id="cust-desa" class="form-control"><option value="semua">Semua Desa</option>${desaOptions}</select>` +
+              `<select id="cust-penagih" class="form-control"><option value="semua">Semua Penagih</option>${penagihOptions}</select>` +
+              `<select id="cust-status" class="form-control">` +
+                `<option value="semua" ${state.filters.custStatus === 'semua' ? 'selected' : ''}>Semua Status</option>` +
+                `<option value="aktif" ${state.filters.custStatus === 'aktif' ? 'selected' : ''}>Aktif</option>` +
+                `<option value="nonaktif" ${state.filters.custStatus === 'nonaktif' ? 'selected' : ''}>Non-Aktif</option>` +
+              `</select>` +
+            `</div>` +
+          `</div>` +
+
+          `<div class="glass-card card-panel">` +
+            `<div class="table-wrap">` +
+              `<table>` +
+                `<thead>` +
+                  `<tr>` +
+                    `<th style="width:40px;">No</th>` +
+                    `<th>Nama Pelanggan</th>` +
+                    `<th>Desa / Dusun / Patokan</th>` +
+                    `<th>No WA</th>` +
+                    `<th>TV & Tarif</th>` +
+                    `<th>Mulai Tagih</th>` +
+                    `<th>Penagih</th>` +
+                    `<th>Status</th>` +
+                    `<th>Aksi</th>` +
+                  `</tr>` +
+                `</thead>` +
+                `<tbody>${rowsHtml}</tbody>` +
+              `</table>` +
+            `</div>` +
+          `</div>` +
+        `</div>`
+      );
+
+      const csEl = document.getElementById('cust-search');
+      csEl.oninput = (e) => {
+        state.filters.custSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderPelangganPage(container);
+        const nf = document.getElementById('cust-search');
+        nf.focus();
+        nf.setSelectionRange(pos, pos);
+      };
+      document.getElementById('cust-desa').onchange = (e) => { state.filters.custDesaId = e.target.value; renderPelangganPage(container); };
+      document.getElementById('cust-penagih').onchange = (e) => { state.filters.custPenagihId = e.target.value; renderPelangganPage(container); };
+      document.getElementById('cust-status').onchange = (e) => { state.filters.custStatus = e.target.value; renderPelangganPage(container); };
+
+      document.getElementById('btn-add-cust').onclick = () => openCustomerFormModal(null);
+      document.getElementById('btn-import-cust').onclick = () => openImportExcelModal();
+      document.getElementById('btn-move-collector').onclick = () => openMoveCollectorModal();
+      document.getElementById('btn-pdf-cust').onclick = () => exportCustomersPdf(filtered);
+
+      document.querySelectorAll('.btn-edit-cust').forEach(b => {
+        b.onclick = () => openCustomerFormModal(b.getAttribute('data-id'));
+      });
+      document.querySelectorAll('.btn-del-cust').forEach(b => {
+        b.onclick = () => deleteCustomer(b.getAttribute('data-id'));
+      });
+    }
+
+    function openCustomerFormModal(editId) {
+      if (state.data.desa.length === 0 || state.data.dusun.length === 0) {
+        showToast('Tambahkan Desa dan Dusun terlebih dahulu di menu Pengaturan!', 'warning');
+        return;
+      }
+      const existing = editId ? state.data.pelanggan.find(c => c.id === editId) : null;
+      const defDesaId = existing ? existing.desa_id : state.data.desa[0].id;
+      const [initY, initM] = (existing?.mulai_tagihan || currentYM).split('-').map(Number);
+
+      const baseYear = nowDate.getFullYear();
+      const years = [];
+      for (let y = baseYear - 3; y <= baseYear + 2; y++) years.push(y);
+
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box wide">` +
+            `<div class="modal-header">` +
+              `<h3>${existing ? 'Edit Data Pelanggan' : 'Tambah Pelanggan Baru'}</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<form id="cust-form">` +
+              `<div class="modal-body">` +
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Nama Pelanggan <span class="req-star">*</span></label>` +
+                    `<input id="cf-nama" type="text" class="form-control" value="${escHtml(existing?.nama_pelanggan || '')}" required />` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Nomor WA <span class="req-star">*</span></label>` +
+                    `<input id="cf-wa" type="tel" class="form-control" placeholder="08123456789" value="${escHtml(existing?.no_wa || '')}" required />` +
+                  `</div>` +
+                `</div>` +
+
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Desa <span class="req-star">*</span></label>` +
+                    `<select id="cf-desa" class="form-control" required>` +
+                      state.data.desa.map(d => `<option value="${escHtml(d.id)}" ${d.id === defDesaId ? 'selected' : ''}>${escHtml(d.nama_desa)}</option>`).join('') +
+                    `</select>` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Dusun (otomatis sesuai desa) <span class="req-star">*</span></label>` +
+                    `<select id="cf-dusun" class="form-control" required></select>` +
+                  `</div>` +
+                `</div>` +
+
+                `<div class="form-group">` +
+                  `<label class="form-label">Patokan Rumah (Opsional)</label>` +
+                  `<input id="cf-patokan" type="text" class="form-control" placeholder="Misal: Depan SD / Dekat Mushola" value="${escHtml(existing?.patokan || '')}" />` +
+                `</div>` +
+
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Jumlah TV <span class="req-star">*</span></label>` +
+                    `<select id="cf-tv" class="form-control" required>` +
+                      [1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${(existing?.jumlah_tv || 1) === n ? 'selected' : ''}>${n} TV</option>`).join('') +
+                    `</select>` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Jenis Tarif <span class="req-star">*</span></label>` +
+                    `<select id="cf-tarif" class="form-control" required>` +
+                      `<option value="lama" ${existing?.jenis_tarif === 'lama' ? 'selected' : ''}>Tarif Lama (1 TV 30rb, 2 TV 45rb, +15rb/TV)</option>` +
+                      `<option value="baru" ${(existing?.jenis_tarif || 'baru') === 'baru' ? 'selected' : ''}>Tarif Baru (1 TV 35rb, 2 TV 50rb, +15rb/TV)</option>` +
+                    `</select>` +
+                  `</div>` +
+                `</div>` +
+
+                `<div class="info-callout" id="cf-tarif-preview" style="margin-bottom:12px;"></div>` +
+
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Mulai Awal Tagihan <span class="req-star">*</span></label>` +
+                    `<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;">` +
+                      `<select id="cf-mulai-bulan" class="form-control">${BULAN_ID.map((n, i) => `<option value="${i + 1}" ${initM === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select>` +
+                      `<select id="cf-mulai-tahun" class="form-control">${years.map(y => `<option value="${y}" ${initY === y ? 'selected' : ''}>${y}</option>`).join('')}</select>` +
+                    `</div>` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Tukang Tagih (otomatis desa, bisa diubah)</label>` +
+                    `<select id="cf-penagih" class="form-control" required>` +
+                      state.data.penagih.map(p => `<option value="${escHtml(p.id)}" ${existing?.penagih_id === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`).join('') +
+                    `</select>` +
+                  `</div>` +
+                `</div>` +
+
+                `<div class="form-group">` +
+                  `<label class="form-label">Status Pelanggan <span class="req-star">*</span></label>` +
+                  `<select id="cf-status" class="form-control">` +
+                    `<option value="true" ${existing?.status_aktif !== false ? 'selected' : ''}>Aktif</option>` +
+                    `<option value="false" ${existing?.status_aktif === false ? 'selected' : ''}>Tidak Aktif</option>` +
+                  `</select>` +
+                `</div>` +
+              `</div>` +
+              `<div class="modal-footer">` +
+                `<button type="button" class="btn btn-outline" id="cf-batal">Batal</button>` +
+                `<button type="submit" class="btn btn-primary" id="cf-simpan">Simpan Pelanggan</button>` +
+              `</div>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+
+      openModal(modalHtml);
+
+      const desaEl = document.getElementById('cf-desa');
+      const dusunEl = document.getElementById('cf-dusun');
+      const penagihEl = document.getElementById('cf-penagih');
+      const tvEl = document.getElementById('cf-tv');
+      const tarifEl = document.getElementById('cf-tarif');
+      const previewEl = document.getElementById('cf-tarif-preview');
+
+      function populateDusunAndDefaultCollector(isDesaChangedByUser) {
+        const desaId = desaEl.value;
+        const dusuns = state.data.dusun.filter(d => d.desa_id === desaId);
+        if (dusuns.length === 0) {
+          dusunEl.innerHTML = `<option value="">-- Belum ada dusun di desa ini --</option>`;
+        } else {
+          dusunEl.innerHTML = dusuns.map(d =>
+            `<option value="${escHtml(d.id)}" ${existing?.dusun_id === d.id ? 'selected' : ''}>${escHtml(d.nama_dusun)}</option>`
+          ).join('');
+        }
+        if (isDesaChangedByUser || !existing) {
+          const desaObj = state.data.desa.find(d => d.id === desaId);
+          if (desaObj && desaObj.default_penagih_id) {
+            penagihEl.value = desaObj.default_penagih_id;
+          }
+        }
+      }
+
+      function updateTarifPreview() {
+        const nom = hitungTarif(tarifEl.value, tvEl.value);
+        previewEl.innerHTML = `Tagihan Bulanan Otomatis: <strong style="font-size:15px;">${formatRp(nom)} / bulan</strong>`;
+      }
+
+      populateDusunAndDefaultCollector(false);
+      updateTarifPreview();
+
+      desaEl.onchange = () => populateDusunAndDefaultCollector(true);
+      tvEl.onchange = updateTarifPreview;
+      tarifEl.onchange = updateTarifPreview;
+      document.getElementById('cf-batal').onclick = closeModal;
+
+      document.getElementById('cust-form').onsubmit = async (e) => {
+        e.preventDefault();
+        if (!dusunEl.value) {
+          showToast('Desa yang dipilih belum memiliki data dusun. Tambahkan di menu Pengaturan.', 'error');
+          return;
+        }
+        const saveBtn = document.getElementById('cf-simpan');
+        saveBtn.disabled = true;
+
+        const jumlahTv = Number(tvEl.value);
+        const jenisTarif = tarifEl.value;
+        const nominal = hitungTarif(jenisTarif, jumlahTv);
+        const mulaiTagih = `${document.getElementById('cf-mulai-tahun').value}-${String(document.getElementById('cf-mulai-bulan').value).padStart(2, '0')}`;
+
+        const nextSeq = state.data.pelanggan.length + 1;
+        const kode = existing?.kode_pelanggan || `PTV-${String(nextSeq).padStart(3, '0')}-${Math.floor(10 + Math.random() * 89)}`;
+
+        const payload = {
+          id: existing ? existing.id : uid('pel'),
+          kode_pelanggan: kode,
+          nama_pelanggan: document.getElementById('cf-nama').value.trim(),
+          desa_id: desaEl.value,
+          dusun_id: dusunEl.value,
+          no_wa: document.getElementById('cf-wa').value.trim(),
+          patokan: document.getElementById('cf-patokan').value.trim(),
+          jumlah_tv: jumlahTv,
+          jenis_tarif: jenisTarif,
+          nominal_tagihan: nominal,
+          mulai_tagihan: mulaiTagih,
+          penagih_id: penagihEl.value || null,
+          status_aktif: document.getElementById('cf-status').value === 'true'
+        };
+
+        try {
+          if (!IS_PREVIEW && state.supabase) {
+            if (existing) {
+              const { error } = await state.supabase.from('pelanggan').update(payload).eq('id', existing.id);
+              if (error) throw error;
+            } else {
+              const { error } = await state.supabase.from('pelanggan').insert(payload);
+              if (error) throw error;
+            }
+          }
+
+          if (existing) {
+            const idx = state.data.pelanggan.findIndex(c => c.id === existing.id);
+            if (idx >= 0) state.data.pelanggan[idx] = { ...state.data.pelanggan[idx], ...payload };
+          } else {
+            state.data.pelanggan.push(payload);
+          }
+
+          closeModal();
+          showToast(existing ? 'Data pelanggan diperbarui' : 'Pelanggan baru ditambahkan', 'success');
+          renderApp();
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal menyimpan pelanggan: ' + (err.message || ''), 'error');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      };
+    }
+
+    async function deleteCustomer(custId) {
+      const cust = state.data.pelanggan.find(c => c.id === custId);
+      if (!cust) return;
+      if (!confirm(`Hapus pelanggan "${cust.nama_pelanggan}" beserta riwayat pembayarannya?`)) return;
+
+      try {
+        if (!IS_PREVIEW && state.supabase) {
+          const { error } = await state.supabase.from('pelanggan').delete().eq('id', custId);
+          if (error) throw error;
+        }
+        state.data.pelanggan = state.data.pelanggan.filter(c => c.id !== custId);
+        state.data.pembayaran = state.data.pembayaran.filter(p => p.pelanggan_id !== custId);
+        state.data.pembayaran_detail = state.data.pembayaran_detail.filter(d => d.pelanggan_id !== custId);
+        showToast('Pelanggan dihapus', 'info');
+        renderApp();
+      } catch (err) {
+        showToast('Gagal menghapus pelanggan: ' + (err.message || ''), 'error');
+      }
+    }
+
+    function openMoveCollectorModal() {
+      const penagihOpts = state.data.penagih.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.nama)}</option>`).join('');
+      const desaOpts = state.data.desa.map(d => `<option value="${escHtml(d.id)}">${escHtml(d.nama_desa)}</option>`).join('');
+
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box">` +
+            `<div class="modal-header">` +
+              `<h3>Pindah Tukang Tagih Massal</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<form id="move-collector-form">` +
+              `<div class="modal-body">` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Filter Pelanggan yang Dipindah</label>` +
+                  `<select id="mc-mode" class="form-control">` +
+                    `<option value="by_penagih">Berdasarkan Penagih Asal</option>` +
+                    `<option value="by_desa">Berdasarkan Desa</option>` +
+                  `</select>` +
+                `</div>` +
+                `<div class="form-group" id="mc-from-penagih-wrap">` +
+                  `<label class="form-label">Dari Tukang Tagih</label>` +
+                  `<select id="mc-from-penagih" class="form-control">${penagihOpts}</select>` +
+                `</div>` +
+                `<div class="form-group hidden" id="mc-from-desa-wrap">` +
+                  `<label class="form-label">Untuk Desa</label>` +
+                  `<select id="mc-from-desa" class="form-control">${desaOpts}</select>` +
+                `</div>` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Pindah Ke Tukang Tagih Tujuan</label>` +
+                  `<select id="mc-to-penagih" class="form-control">${penagihOpts}</select>` +
+                `</div>` +
+                `<div id="mc-count-info" class="info-callout"></div>` +
+              `</div>` +
+              `<div class="modal-footer">` +
+                `<button type="button" class="btn btn-outline" id="mc-batal">Batal</button>` +
+                `<button type="submit" class="btn btn-primary" id="mc-simpan">Proses Pindah Penagih</button>` +
+              `</div>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+      openModal(modalHtml);
+
+      const modeEl = document.getElementById('mc-mode');
+      const fromPenWrap = document.getElementById('mc-from-penagih-wrap');
+      const fromDesaWrap = document.getElementById('mc-from-desa-wrap');
+      const fromPenEl = document.getElementById('mc-from-penagih');
+      const fromDesaEl = document.getElementById('mc-from-desa');
+      const toPenEl = document.getElementById('mc-to-penagih');
+      const infoEl = document.getElementById('mc-count-info');
+
+      function getMatchedCustomers() {
+        if (modeEl.value === 'by_penagih') {
+          return state.data.pelanggan.filter(c => c.penagih_id === fromPenEl.value);
+        }
+        return state.data.pelanggan.filter(c => c.desa_id === fromDesaEl.value);
+      }
+
+      function updateInfo() {
+        const isPen = modeEl.value === 'by_penagih';
+        fromPenWrap.classList.toggle('hidden', !isPen);
+        fromDesaWrap.classList.toggle('hidden', isPen);
+        const list = getMatchedCustomers();
+        infoEl.innerHTML = `Jumlah pelanggan yang akan dipindahkan: <strong>${list.length} pelanggan</strong>`;
+      }
+
+      updateInfo();
+      modeEl.onchange = updateInfo;
+      fromPenEl.onchange = updateInfo;
+      fromDesaEl.onchange = updateInfo;
+      document.getElementById('mc-batal').onclick = closeModal;
+
+      document.getElementById('move-collector-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const targets = getMatchedCustomers();
+        if (targets.length === 0) {
+          showToast('Tidak ada pelanggan yang cocok untuk dipindahkan.', 'warning');
+          return;
+        }
+        const btn = document.getElementById('mc-simpan');
+        btn.disabled = true;
+        const newPenagihId = toPenEl.value;
+        const ids = targets.map(c => c.id);
+
+        try {
+          if (!IS_PREVIEW && state.supabase) {
+            const { error } = await state.supabase
+              .from('pelanggan')
+              .update({ penagih_id: newPenagihId })
+              .in('id', ids);
+            if (error) throw error;
+          }
+          state.data.pelanggan.forEach(c => {
+            if (ids.includes(c.id)) c.penagih_id = newPenagihId;
+          });
+          closeModal();
+          showToast(`${ids.length} pelanggan berhasil dipindahkan ke ${getPenagihName(newPenagihId)}`, 'success');
+          renderApp();
+        } catch (err) {
+          showToast('Gagal memindahkan penagih: ' + (err.message || ''), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+
+    function openImportExcelModal() {
+      let parsedRows = [];
+
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box wide">` +
+            `<div class="modal-header">` +
+              `<h3>Import Data Massal (Excel / Google Sheets)</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<div class="modal-body">` +
+              `<div class="info-callout" style="margin-bottom:14px;">` +
+                `Unggah file <strong>.xlsx, .xls, atau .csv</strong> (hasil export Google Sheets / Excel).<br>` +
+                `Jika nama Desa/Dusun belum ada di sistem, sistem akan otomatis mendaftarkannya saat import.` +
+              `</div>` +
+              `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">` +
+                `<button type="button" id="btn-dl-template" class="btn btn-soft btn-sm">Download Template Excel (.xlsx)</button>` +
+                `<input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="form-control" style="flex:1;min-width:200px;" />` +
+              `</div>` +
+              `<div id="import-preview-area" class="empty-state">Pilih file Excel / CSV untuk melihat pratinjau data.</div>` +
+            `</div>` +
+            `<div class="modal-footer">` +
+              `<button type="button" class="btn btn-outline" id="imp-batal">Tutup</button>` +
+              `<button type="button" class="btn btn-primary" id="imp-proses" disabled>Proses Import Data</button>` +
+            `</div>` +
+          `</div>` +
+        `</div>`
+      );
+
+      openModal(modalHtml);
+      document.getElementById('imp-batal').onclick = closeModal;
+
+      document.getElementById('btn-dl-template').onclick = () => {
+        if (!window.XLSX) {
+          showToast('Library Excel belum termuat.', 'error');
+          return;
+        }
+        const sample = [
+          {
+            nama_pelanggan: 'Contoh Pelanggan',
+            desa: state.data.desa[0]?.nama_desa || 'Sukamaju',
+            dusun: state.data.dusun[0]?.nama_dusun || 'Dusun Krajan',
+            no_wa: '081234567890',
+            patokan: 'Depan Balai Desa',
+            jumlah_tv: 1,
+            jenis_tarif: 'baru',
+            mulai_tagihan: currentYM,
+            penagih: state.data.penagih[0]?.nama || 'Budi Santoso',
+            status_aktif: 'aktif'
+          }
+        ];
+        const ws = XLSX.utils.json_to_sheet(sample);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'TemplatePelanggan');
+        XLSX.writeFile(wb, 'Template-Import-PESONA-TV.xlsx');
+      };
+
+      document.getElementById('import-file-input').onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !window.XLSX) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(ev.target.result, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rawJson = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+            parsedRows = rawJson.map(r => {
+              const lowerMap = {};
+              Object.keys(r).forEach(k => { lowerMap[k.trim().toLowerCase()] = r[k]; });
+              const nama = String(lowerMap.nama_pelanggan || lowerMap.nama || '').trim();
+              const desa = String(lowerMap.desa || '').trim();
+              const dusun = String(lowerMap.dusun || '').trim();
+              const wa = String(lowerMap.no_wa || lowerMap.wa || '').trim();
+              const patokan = String(lowerMap.patokan || '').trim();
+              const tv = Math.max(1, Math.min(6, parseInt(lowerMap.jumlah_tv || 1, 10) || 1));
+              const tarifRaw = String(lowerMap.jenis_tarif || 'baru').toLowerCase();
+              const jenisTarif = tarifRaw.includes('lama') ? 'lama' : 'baru';
+              let mulai = String(lowerMap.mulai_tagihan || currentYM).trim().slice(0, 7);
+              if (!/^\d{4}-\d{2}$/.test(mulai)) mulai = currentYM;
+              const penagihNama = String(lowerMap.penagih || '').trim();
+              const statusRaw = String(lowerMap.status_aktif ?? 'aktif').toLowerCase();
+              const aktif = !(statusRaw === 'false' || statusRaw === '0' || statusRaw.includes('non') || statusRaw.includes('tidak'));
+
+              return { nama, desa, dusun, wa, patokan, tv, jenisTarif, mulai, penagihNama, aktif };
+            }).filter(r => r.nama && r.desa && r.dusun);
+
+            const area = document.getElementById('import-preview-area');
+            if (parsedRows.length === 0) {
+              area.innerHTML = '<div class="empty-state">Tidak ditemukan baris valid (wajib memiliki kolom nama_pelanggan, desa, dusun).</div>';
+              document.getElementById('imp-proses').disabled = true;
+              return;
+            }
+            area.innerHTML = (
+              `<div style="margin-bottom:8px;font-weight:700;font-size:12.5px;">Siap diimport: ${parsedRows.length} baris pelanggan</div>` +
+              `<div class="table-wrap" style="max-height:250px;">` +
+                `<table><thead><tr><th>Nama</th><th>Desa / Dusun</th><th>WA</th><th>TV</th><th>Tarif</th><th>Mulai</th><th>Status</th></tr></thead>` +
+                `<tbody>${parsedRows.slice(0, 20).map(r => (
+                  `<tr><td>${escHtml(r.nama)}</td><td>${escHtml(r.desa)} / ${escHtml(r.dusun)}</td><td>${escHtml(r.wa)}</td>` +
+                  `<td>${r.tv}</td><td>${r.jenisTarif} (${formatRp(hitungTarif(r.jenisTarif, r.tv))})</td><td>${escHtml(r.mulai)}</td><td>${r.aktif ? 'Aktif' : 'Non-Aktif'}</td></tr>`
+                )).join('')}</tbody></table>` +
+              `</div>`
+            );
+            document.getElementById('imp-proses').disabled = false;
+          } catch (err) {
+            showToast('Gagal membaca file Excel: ' + (err.message || ''), 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      };
+
+      document.getElementById('imp-proses').onclick = async () => {
+        if (parsedRows.length === 0) return;
+        const btn = document.getElementById('imp-proses');
+        btn.disabled = true;
+
+        try {
+          const newDesas = [];
+          const newDusuns = [];
+          const newCusts = [];
+          let seq = state.data.pelanggan.length + 1;
+
+          for (const r of parsedRows) {
+            let desaObj = state.data.desa.find(d => d.nama_desa.toLowerCase() === r.desa.toLowerCase()) ||
+              newDesas.find(d => d.nama_desa.toLowerCase() === r.desa.toLowerCase());
+            if (!desaObj) {
+              desaObj = { id: uid('des'), nama_desa: r.desa, default_penagih_id: state.data.penagih[0]?.id || null };
+              newDesas.push(desaObj);
+            }
+
+            let dusunObj = state.data.dusun.find(du => du.desa_id === desaObj.id && du.nama_dusun.toLowerCase() === r.dusun.toLowerCase()) ||
+              newDusuns.find(du => du.desa_id === desaObj.id && du.nama_dusun.toLowerCase() === r.dusun.toLowerCase());
+            if (!dusunObj) {
+              dusunObj = { id: uid('dus'), desa_id: desaObj.id, nama_dusun: r.dusun };
+              newDusuns.push(dusunObj);
+            }
+
+            const matchedPenagih = state.data.penagih.find(p => p.nama.toLowerCase() === r.penagihNama.toLowerCase());
+            const penagihId = matchedPenagih?.id || desaObj.default_penagih_id || state.data.penagih[0]?.id || null;
+
+            newCusts.push({
+              id: uid('pel'),
+              kode_pelanggan: `PTV-${String(seq++).padStart(3, '0')}-${Math.floor(10 + Math.random() * 89)}`,
+              nama_pelanggan: r.nama,
+              desa_id: desaObj.id,
+              dusun_id: dusunObj.id,
+              no_wa: r.wa || '-',
+              patokan: r.patokan,
+              jumlah_tv: r.tv,
+              jenis_tarif: r.jenisTarif,
+              nominal_tagihan: hitungTarif(r.jenisTarif, r.tv),
+              mulai_tagihan: r.mulai,
+              penagih_id: penagihId,
+              status_aktif: r.aktif
+            });
+          }
+
+          if (!IS_PREVIEW && state.supabase) {
+            if (newDesas.length) {
+              const { error } = await state.supabase.from('desa').insert(newDesas);
+              if (error) throw error;
+            }
+            if (newDusuns.length) {
+              const { error } = await state.supabase.from('dusun').insert(newDusuns);
+              if (error) throw error;
+            }
+            if (newCusts.length) {
+              const { error } = await state.supabase.from('pelanggan').insert(newCusts);
+              if (error) throw error;
+            }
+          }
+
+          state.data.desa.push(...newDesas);
+          state.data.dusun.push(...newDusuns);
+          state.data.pelanggan.push(...newCusts);
+          closeModal();
+          showToast(`${newCusts.length} pelanggan berhasil diimport!`, 'success');
+          renderApp();
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal import data: ' + (err.message || ''), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+
+    function exportCustomersPdf(list) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Library PDF belum termuat.', 'error');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const usaha = state.data.pengaturan.nama_usaha || 'PESONA TV';
+
+      doc.setFontSize(14);
+      doc.text(`${usaha} - Data Pelanggan (${list.length} Pelanggan)`, 14, 14);
+      doc.setFontSize(9);
+      doc.text(`Dicetak: ${formatDateTimeId(new Date().toISOString())}`, 14, 20);
+
+      doc.autoTable({
+        startY: 24,
+        head: [['No', 'Kode', 'Nama Pelanggan', 'Desa', 'Dusun', 'No WA', 'TV', 'Tarif', 'Mulai Tagih', 'Penagih', 'Status']],
+        body: list.map((c, i) => [
+          i + 1,
+          c.kode_pelanggan || '-',
+          c.nama_pelanggan,
+          getDesaName(c.desa_id),
+          getDusunName(c.dusun_id),
+          c.no_wa,
+          `${c.jumlah_tv} TV`,
+          `${c.jenis_tarif === 'lama' ? 'Lama' : 'Baru'} (${formatRp(c.nominal_tagihan)})`,
+          formatYM(c.mulai_tagihan, true),
+          getPenagihName(c.penagih_id),
+          c.status_aktif ? 'Aktif' : 'Non-Aktif'
+        ]),
+        theme: 'grid',
+        styles: { fontSize: 8 }
+      });
+
+      doc.save(`Data-Pelanggan-${usaha.replace(/\s+/g, '-')}.pdf`);
+      showToast('PDF Data Pelanggan berhasil diunduh', 'success');
+    }
+
+    // =========================================================================
+    // HALAMAN 4: PENGATURAN (ADMIN ONLY - TUKANG TAGIH, DESA/DUSUN, STRUK)
+    // =========================================================================
+    function renderPengaturanPage(container) {
+      const penagihRows = state.data.penagih.length
+        ? state.data.penagih.map(p => (
+          `<tr>` +
+            `<td><strong>${escHtml(p.nama)}</strong><br><span style="font-size:11px;color:var(--text-muted);">User: ${escHtml(p.username)} • HP: ${escHtml(p.no_hp || '-')}</span></td>` +
+            `<td><span class="badge ${p.aktif ? 'badge-success' : 'badge-danger'}">${p.aktif ? 'Aktif' : 'Non-Aktif'}</span></td>` +
+            `<td style="white-space:nowrap;">` +
+              `<button type="button" class="btn btn-outline btn-sm btn-edit-penagih" data-id="${escHtml(p.id)}">Edit</button> ` +
+              `<button type="button" class="btn btn-outline btn-sm btn-del-penagih" style="color:var(--danger);" data-id="${escHtml(p.id)}">Hapus</button>` +
+            `</td>` +
+          `</tr>`
+        )).join('')
+        : `<tr><td colspan="3" class="empty-state">Belum ada tukang tagih.</td></tr>`;
+
+      const desaRows = state.data.desa.length
+        ? state.data.desa.map(d => {
+          const dusuns = state.data.dusun.filter(du => du.desa_id === d.id);
+          return (
+            `<tr>` +
+              `<td><strong>${escHtml(d.nama_desa)}</strong><br><span style="font-size:11px;color:var(--text-muted);">Penagih Default: ${escHtml(getPenagihName(d.default_penagih_id))}</span></td>` +
+              `<td>` +
+                (dusuns.length
+                  ? dusuns.map(du => `<span class="badge badge-info" style="margin:2px;">${escHtml(du.nama_dusun)} <button type="button" class="btn-del-dusun" data-id="${escHtml(du.id)}" style="border:none;background:transparent;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;">×</button></span>`).join('')
+                  : '<span style="font-size:11px;color:var(--text-muted);">Belum ada dusun</span>') +
+              `</td>` +
+              `<td style="white-space:nowrap;">` +
+                `<button type="button" class="btn btn-soft btn-sm btn-add-dusun" data-desa-id="${escHtml(d.id)}">+ Dusun</button> ` +
+                `<button type="button" class="btn btn-outline btn-sm btn-edit-desa" data-id="${escHtml(d.id)}">Edit</button>` +
+              `</td>` +
+            `</tr>`
+          );
+        }).join('')
+        : `<tr><td colspan="3" class="empty-state">Belum ada data desa.</td></tr>`;
+
+      const cfg = state.data.pengaturan;
+
+      container.innerHTML = (
+        `<div class="page-section">` +
+          `<div class="settings-grid">` +
+            `<div class="glass-card card-panel">` +
+              `<div class="panel-header">` +
+                `<h3 class="panel-title">Tukang Tagih / Kasir</h3>` +
+                `<button type="button" id="btn-add-penagih" class="btn btn-primary btn-sm">+ Tambah Penagih</button>` +
+              `</div>` +
+              `<div class="table-wrap">` +
+                `<table><thead><tr><th>Nama & Akun</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${penagihRows}</tbody></table>` +
+              `</div>` +
+            `</div>` +
+
+            `<div class="glass-card card-panel">` +
+              `<div class="panel-header">` +
+                `<h3 class="panel-title">Wilayah Desa, Dusun & Penagih Default</h3>` +
+                `<button type="button" id="btn-add-desa" class="btn btn-primary btn-sm">+ Tambah Desa</button>` +
+              `</div>` +
+              `<div class="table-wrap">` +
+                `<table><thead><tr><th>Desa & Penagih</th><th>Daftar Dusun</th><th>Aksi</th></tr></thead><tbody>${desaRows}</tbody></table>` +
+              `</div>` +
+            `</div>` +
+          `</div>` +
+
+          `<div class="glass-card card-panel">` +
+            `<div class="panel-header">` +
+              `<h3 class="panel-title">Pengaturan Struk & Printer Bluetooth 58mm</h3>` +
+              `<button type="button" id="btn-test-printer-set" class="btn btn-soft btn-sm">Hubungkan Printer 58mm</button>` +
+            `</div>` +
+            `<form id="settings-struk-form">` +
+              `<div class="form-row-2">` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Nama Usaha (Header Struk)</label>` +
+                  `<input id="set-usaha" type="text" class="form-control" value="${escHtml(cfg.nama_usaha || 'PESONA TV')}" required />` +
+                `</div>` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Subjudul Struk</label>` +
+                  `<input id="set-subjudul" type="text" class="form-control" value="${escHtml(cfg.subjudul_struk || '')}" />` +
+                `</div>` +
+              `</div>` +
+              `<div class="form-group">` +
+                `<label class="form-label">Catatan Footer Struk</label>` +
+                `<input id="set-footer" type="text" class="form-control" value="${escHtml(cfg.footer_struk || '')}" />` +
+              `</div>` +
+              `<button type="submit" id="btn-save-struk" class="btn btn-primary btn-sm">Simpan Pengaturan Struk</button>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+
+      document.getElementById('btn-add-penagih').onclick = () => openPenagihModal(null);
+      document.querySelectorAll('.btn-edit-penagih').forEach(b => {
+        b.onclick = () => openPenagihModal(b.getAttribute('data-id'));
+      });
+      document.querySelectorAll('.btn-del-penagih').forEach(b => {
+        b.onclick = () => deletePenagih(b.getAttribute('data-id'));
+      });
+
+      document.getElementById('btn-add-desa').onclick = () => openDesaModal(null);
+      document.querySelectorAll('.btn-edit-desa').forEach(b => {
+        b.onclick = () => openDesaModal(b.getAttribute('data-id'));
+      });
+      document.querySelectorAll('.btn-add-dusun').forEach(b => {
+        b.onclick = () => openAddDusunModal(b.getAttribute('data-desa-id'));
+      });
+      document.querySelectorAll('.btn-del-dusun').forEach(b => {
+        b.onclick = () => deleteDusun(b.getAttribute('data-id'));
+      });
+
+      document.getElementById('btn-test-printer-set').onclick = () => connectBluetoothPrinter();
+
+      document.getElementById('settings-struk-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-save-struk');
+        btn.disabled = true;
+        const updated = {
+          id: 1,
+          nama_usaha: document.getElementById('set-usaha').value.trim() || 'PESONA TV',
+          subjudul_struk: document.getElementById('set-subjudul').value.trim(),
+          footer_struk: document.getElementById('set-footer').value.trim()
+        };
+        try {
+          if (!IS_PREVIEW && state.supabase) {
+            const { error } = await state.supabase.from('pengaturan').upsert(updated);
+            if (error) throw error;
+          }
+          state.data.pengaturan = updated;
+          showToast('Pengaturan struk disimpan', 'success');
+          renderNavigation();
+        } catch (err) {
+          showToast('Gagal menyimpan pengaturan: ' + (err.message || ''), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+
+    function openPenagihModal(editId) {
+      const existing = editId ? state.data.penagih.find(p => p.id === editId) : null;
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box">` +
+            `<div class="modal-header">` +
+              `<h3>${existing ? 'Edit Tukang Tagih' : 'Tambah Tukang Tagih Baru'}</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<form id="penagih-form">` +
+              `<div class="modal-body">` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Nama Lengkap <span class="req-star">*</span></label>` +
+                  `<input id="pf-nama" type="text" class="form-control" value="${escHtml(existing?.nama || '')}" required />` +
+                `</div>` +
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Username Login <span class="req-star">*</span></label>` +
+                    `<input id="pf-user" type="text" class="form-control" value="${escHtml(existing?.username || '')}" required />` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Password Login <span class="req-star">*</span></label>` +
+                    `<input id="pf-pass" type="text" class="form-control" value="${escHtml(existing?.password || '')}" required />` +
+                  `</div>` +
+                `</div>` +
+                `<div class="form-row-2">` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">No HP / WA</label>` +
+                    `<input id="pf-hp" type="tel" class="form-control" value="${escHtml(existing?.no_hp || '')}" />` +
+                  `</div>` +
+                  `<div class="form-group">` +
+                    `<label class="form-label">Status Akun</label>` +
+                    `<select id="pf-aktif" class="form-control">` +
+                      `<option value="true" ${existing?.aktif !== false ? 'selected' : ''}>Aktif</option>` +
+                      `<option value="false" ${existing?.aktif === false ? 'selected' : ''}>Non-Aktif</option>` +
+                    `</select>` +
+                  `</div>` +
+                `</div>` +
+              `</div>` +
+              `<div class="modal-footer">` +
+                `<button type="button" class="btn btn-outline" id="pf-batal">Batal</button>` +
+                `<button type="submit" class="btn btn-primary" id="pf-simpan">Simpan</button>` +
+              `</div>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+      openModal(modalHtml);
+      document.getElementById('pf-batal').onclick = closeModal;
+
+      document.getElementById('penagih-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('pf-simpan');
+        btn.disabled = true;
+
+        const username = document.getElementById('pf-user').value.trim();
+        const dup = state.data.penagih.find(p => p.username.toLowerCase() === username.toLowerCase() && p.id !== existing?.id);
+        if (dup) {
+          showToast('Username sudah dipakai tukang tagih lain!', 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        const payload = {
+          id: existing ? existing.id : uid('pen'),
+          nama: document.getElementById('pf-nama').value.trim(),
+          username,
+          password: document.getElementById('pf-pass').value.trim(),
+          no_hp: document.getElementById('pf-hp').value.trim(),
+          aktif: document.getElementById('pf-aktif').value === 'true'
+        };
+
+        try {
+          if (!IS_PREVIEW && state.supabase) {
+            if (existing) {
+              const { error } = await state.supabase.from('penagih').update(payload).eq('id', existing.id);
+              if (error) throw error;
+            } else {
+              const { error } = await state.supabase.from('penagih').insert(payload);
+              if (error) throw error;
+            }
+          }
+          if (existing) {
+            const idx = state.data.penagih.findIndex(p => p.id === existing.id);
+            if (idx >= 0) state.data.penagih[idx] = payload;
+          } else {
+            state.data.penagih.push(payload);
+          }
+          closeModal();
+          showToast('Data tukang tagih disimpan', 'success');
+          renderApp();
+        } catch (err) {
+          showToast('Gagal menyimpan tukang tagih: ' + (err.message || ''), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+
+    async function deletePenagih(id) {
+      if (!confirm('Hapus tukang tagih ini?')) return;
+      try {
+        if (!IS_PREVIEW && state.supabase) {
+          const { error } = await state.supabase.from('penagih').delete().eq('id', id);
+          if (error) throw error;
+        }
+        state.data.penagih = state.data.penagih.filter(p => p.id !== id);
+        showToast('Tukang tagih dihapus', 'info');
+        renderApp();
+      } catch (err) {
+        showToast('Tidak dapat menghapus (mungkin masih terkait pelanggan): ' + (err.message || ''), 'error');
+      }
+    }
+
+    function openDesaModal(editId) {
+      const existing = editId ? state.data.desa.find(d => d.id === editId) : null;
+      const penOpts = '<option value="">-- Tidak Ada Default --</option>' +
+        state.data.penagih.map(p => `<option value="${escHtml(p.id)}" ${existing?.default_penagih_id === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`).join('');
+
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box">` +
+            `<div class="modal-header">` +
+              `<h3>${existing ? 'Edit Desa' : 'Tambah Desa Baru'}</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<form id="desa-form">` +
+              `<div class="modal-body">` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Nama Desa <span class="req-star">*</span></label>` +
+                  `<input id="df-nama" type="text" class="form-control" value="${escHtml(existing?.nama_desa || '')}" required />` +
+                `</div>` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Tukang Tagih Default Desa Ini</label>` +
+                  `<select id="df-penagih" class="form-control">${penOpts}</select>` +
+                `</div>` +
+              `</div>` +
+              `<div class="modal-footer">` +
+                `<button type="button" class="btn btn-outline" id="df-batal">Batal</button>` +
+                `<button type="submit" class="btn btn-primary" id="df-simpan">Simpan Desa</button>` +
+              `</div>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+      openModal(modalHtml);
+      document.getElementById('df-batal').onclick = closeModal;
+
+      document.getElementById('desa-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('df-simpan');
+        btn.disabled = true;
+        const payload = {
+          id: existing ? existing.id : uid('des'),
+          nama_desa: document.getElementById('df-nama').value.trim(),
+          default_penagih_id: document.getElementById('df-penagih').value || null
+        };
+        try {
+          if (!IS_PREVIEW && state.supabase) {
+            if (existing) {
+              const { error } = await state.supabase.from('desa').update(payload).eq('id', existing.id);
+              if (error) throw error;
+            } else {
+              const { error } = await state.supabase.from('desa').insert(payload);
+              if (error) throw error;
+            }
+          }
+          if (existing) {
+            const idx = state.data.desa.findIndex(d => d.id === existing.id);
+            if (idx >= 0) state.data.desa[idx] = payload;
+          } else {
+            state.data.desa.push(payload);
+          }
+          closeModal();
+          showToast('Data desa disimpan', 'success');
+          renderApp();
+        } catch (err) {
+          showToast('Gagal menyimpan desa: ' + (err.message || ''), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+
+    function openAddDusunModal(desaId) {
+      const desaNama = getDesaName(desaId);
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box">` +
+            `<div class="modal-header">` +
+              `<h3>Tambah Dusun di ${escHtml(desaNama)}</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<form id="dusun-form">` +
+              `<div class="modal-body">` +
+                `<div class="form-group">` +
+                  `<label class="form-label">Nama Dusun <span class="req-star">*</span></label>` +
+                  `<input id="duf-nama" type="text" class="form-control" placeholder="Contoh: Dusun Krajan" required />` +
+                `</div>` +
+              `</div>` +
+              `<div class="modal-footer">` +
+                `<button type="button" class="btn btn-outline" id="duf-batal">Batal</button>` +
+                `<button type="submit" class="btn btn-primary" id="duf-simpan">Simpan Dusun</button>` +
+              `</div>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+      openModal(modalHtml);
+      document.getElementById('duf-batal').onclick = closeModal;
+
+      document.getElementById('dusun-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('duf-simpan');
+        btn.disabled = true;
+        const payload = {
+          id: uid('dus'),
+          desa_id: desaId,
+          nama_dusun: document.getElementById('duf-nama').value.trim()
+        };
+        try {
+          if (!IS_PREVIEW && state.supabase) {
+            const { error } = await state.supabase.from('dusun').insert(payload);
+            if (error) throw error;
+          }
+          state.data.dusun.push(payload);
+          closeModal();
+          showToast('Dusun ditambahkan', 'success');
+          renderApp();
+        } catch (err) {
+          showToast('Gagal menambah dusun: ' + (err.message || ''), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    }
+
+    async function deleteDusun(id) {
+      if (!confirm('Hapus dusun ini?')) return;
+      try {
+        if (!IS_PREVIEW && state.supabase) {
+          const { error } = await state.supabase.from('dusun').delete().eq('id', id);
+          if (error) throw error;
+        }
+        state.data.dusun = state.data.dusun.filter(d => d.id !== id);
+        showToast('Dusun dihapus', 'info');
+        renderApp();
+      } catch (err) {
+        showToast('Dusun tidak dapat dihapus karena masih digunakan pelanggan.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // MODAL CONTROLLER & PWA INSTALL PROMPT
+    // =========================================================================
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = html;
+      root.classList.remove('hidden');
+      const closeBtn = document.getElementById('modal-close-btn');
+      if (closeBtn) closeBtn.onclick = closeModal;
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredPrompt = e;
+      document.getElementById('pwa-install-login-wrap')?.classList.remove('hidden');
+      document.getElementById('pwa-install-sidebar-wrap')?.classList.remove('hidden');
+    });
+
+    document.querySelectorAll('.btn-install-pwa').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (state.deferredPrompt) {
+          state.deferredPrompt.prompt();
+          await state.deferredPrompt.userChoice;
+          state.deferredPrompt = null;
+        } else {
+          showToast('Buka menu browser (⋮) lalu pilih "Tambahkan ke Layar Utama / Install App".', 'info');
+        }
+      });
+    });
+
+    // =========================================================================
+    // BOOTSTRAP APLIKASI
+    // =========================================================================
+    async function bootstrap() {
+      applyTheme(localStorage.getItem('pesona_theme') || 'light');
+
+      // Kontrol visibilitas Preview vs Produksi
+      const previewBanner = document.getElementById('preview-banner');
+      const quickLoginBox = document.getElementById('quick-login-box');
+      if (IS_PREVIEW) {
+        previewBanner.classList.remove('hidden');
+        quickLoginBox.classList.remove('hidden');
+        loadMinimalPreviewDummyData();
+      } else {
+        previewBanner.classList.add('hidden');
+        quickLoginBox.classList.add('hidden');
+        initSupabaseClient();
+      }
+
+      // Bind Global Buttons
+      document.getElementById('btn-theme-login').onclick = toggleTheme;
+      document.getElementById('btn-global-theme').onclick = toggleTheme;
+      document.getElementById('btn-global-refresh').onclick = () => fetchAllData(false);
+      document.getElementById('btn-global-logout').onclick = handleLogout;
+      document.getElementById('btn-global-printer').onclick = () => connectBluetoothPrinter();
+
+      document.getElementById('login-form').onsubmit = (e) => {
+        e.preventDefault();
+        const u = document.getElementById('login-username').value;
+        const p = document.getElementById('login-password').value;
+        const rem = document.getElementById('login-remember').checked;
+        handleLogin(u, p, rem);
+      };
+
+      if (IS_PREVIEW) {
+        document.getElementById('btn-quick-admin').onclick = () => handleLogin('admin', 'admin123', true);
+        document.getElementById('btn-quick-kasir').onclick = () => handleLogin('budi', '123', true);
+      }
+
+      await restoreSession();
+      if (state.session) {
+        if (!IS_PREVIEW) await fetchAllData(true);
+        showAppShell();
+      }
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
