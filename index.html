@@ -2762,7 +2762,7 @@
       }
       const list = getFilteredPenagihanCustomers();
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const usaha = state.data.pengaturan.nama_usaha || 'PESONA TV';
 
       const statusLabel = state.filters.status === 'belum'
@@ -2776,17 +2776,12 @@
       let totalNominal = 0;
       const bodyRows = list.map((c, idx) => {
         const paidDet = getPaidDetailForCustomerMonth(c.id, state.selectedYM);
-        const paymentObj = paidDet ? state.indexes.pembayaranMap.get(paidDet.pembayaran_id) : null;
-        const unpaidAll = paidDet ? [] : getUnpaidMonthsForCustomer(c, state.selectedYM);
         const nom = Number(c.nominal_tagihan) || 0;
         totalNominal += nom;
 
         const desaNama = getDesaName(c.desa_id);
         const dusunNama = getDusunName(c.dusun_id);
         const wilayah = (dusunNama && dusunNama !== '-' && dusunNama !== desaNama) ? `${desaNama} / ${dusunNama}` : desaNama;
-        const ketStatus = paidDet && paymentObj
-          ? `Lunas (${paymentObj.jumlah_bulan} bln)`
-          : (unpaidAll.length > 1 ? `Tunggak ${unpaidAll.length} bln` : 'Belum Bayar');
 
         return [
           idx + 1,
@@ -2798,30 +2793,52 @@
           `${c.jumlah_tv} TV`,
           formatRp(nom),
           paidDet ? 'Sudah Bayar' : 'Belum Bayar',
-          ketStatus,
           getPenagihName(c.penagih_id)
         ];
       });
 
-      doc.setFontSize(14);
-      doc.text(`${usaha} - Daftar Penagihan (${formatYM(state.selectedYM)})`, 14, 14);
-      doc.setFontSize(9.5);
+      doc.setFontSize(13);
+      doc.text(`${usaha} - Daftar Penagihan (${formatYM(state.selectedYM)})`, 7, 12);
+      doc.setFontSize(8.5);
       doc.text(
         `Filter: ${statusLabel} | Desa: ${desaLabel} | Penagih: ${penagihLabel} | Total: ${list.length} Plg (${formatRp(totalNominal)}/bln)`,
-        14,
-        20
+        7,
+        18
       );
 
       doc.autoTable({
-        startY: 24,
-        head: [['No', 'ID Plg', 'Nama Pelanggan', 'Desa / Dusun', 'Patokan', 'No WA', 'TV', 'Tarif/Bln', 'Status', 'Keterangan', 'Penagih']],
-        body: bodyRows.length ? bodyRows : [['-', '-', 'Tidak ada data sesuai filter', '-', '-', '-', '-', '-', '-', '-', '-']],
+        startY: 22,
+        margin: { top: 22, left: 7, right: 7, bottom: 10 },
+        head: [['No', 'ID Plg', 'Nama Pelanggan', 'Desa / Dusun', 'Patokan', 'No WA', 'TV', 'Tarif/Bln', 'Status', 'Penagih']],
+        body: bodyRows.length ? bodyRows : [['-', '-', 'Tidak ada data sesuai filter', '-', '-', '-', '-', '-', '-', '-']],
         theme: 'grid',
-        styles: { fontSize: 7.8 }
+        styles: {
+          fontSize: 6.5,
+          cellPadding: 1.4,
+          overflow: 'ellipsize',
+          valign: 'middle'
+        },
+        headStyles: {
+          fontSize: 6.5,
+          cellPadding: 1.5,
+          overflow: 'ellipsize'
+        },
+        columnStyles: {
+          0: { cellWidth: 7, halign: 'center' },
+          1: { cellWidth: 16 },
+          2: { cellWidth: 34 },
+          3: { cellWidth: 30 },
+          4: { cellWidth: 30 },
+          5: { cellWidth: 21 },
+          6: { cellWidth: 10, halign: 'center' },
+          7: { cellWidth: 16, halign: 'right' },
+          8: { cellWidth: 16, halign: 'center' },
+          9: { cellWidth: 16 }
+        }
       });
 
       doc.save(`Penagihan-${usaha.replace(/\s+/g, '-')}-${state.selectedYM}.pdf`);
-      showToast('PDF Daftar Penagihan berhasil diunduh', 'success');
+      showToast('PDF Daftar Penagihan (Portrait) berhasil diunduh', 'success');
     }
 
     function openBayarModal(custId) {
@@ -4007,13 +4024,71 @@
       }
 
       function normalizeMulaiTagihan(val) {
-        if (typeof val === 'number' && window.XLSX && XLSX.SSF) {
-          const d = XLSX.SSF.parse_date_code(val);
-          if (d && d.y && d.m) return `${d.y}-${String(d.m).padStart(2, '0')}`;
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}`;
         }
-        const s = String(val || '').trim().replace(/\//g, '-');
-        const ymMatch = s.match(/^(\d{4})-(\d{1,2})/);
-        if (ymMatch) return `${ymMatch[1]}-${String(ymMatch[2]).padStart(2, '0')}`;
+        if (typeof val === 'number') {
+          if (val >= 190001 && val <= 210012) {
+            const strNum = String(Math.trunc(val));
+            const y = strNum.slice(0, 4);
+            const m = parseInt(strNum.slice(4, 6), 10);
+            if (m >= 1 && m <= 12) return `${y}-${String(m).padStart(2, '0')}`;
+          }
+          if (window.XLSX && XLSX.SSF) {
+            const d = XLSX.SSF.parse_date_code(val);
+            if (d && d.y && d.m) return `${d.y}-${String(d.m).padStart(2, '0')}`;
+          }
+        }
+        const raw = String(val ?? '').trim();
+        if (!raw || raw === '-') return currentYM;
+
+        // 1. YYYY-MM, YYYY/MM, YYYY.MM, atau YYYY-MM-DD
+        let m = raw.match(/^(\d{4})[-\/\.](\d{1,2})(?:[-\/\.]\d{1,2})?/);
+        if (m) {
+          const mo = parseInt(m[2], 10);
+          if (mo >= 1 && mo <= 12) return `${m[1]}-${String(mo).padStart(2, '0')}`;
+        }
+
+        // 2. DD/MM/YYYY atau DD-MM-YYYY
+        m = raw.match(/^(\d{1,2})[-\/\.](\d{1,2})[-\/\.](\d{4})/);
+        if (m) {
+          const mo = parseInt(m[2], 10);
+          if (mo >= 1 && mo <= 12) return `${m[3]}-${String(mo).padStart(2, '0')}`;
+        }
+
+        // 3. MM/YYYY atau MM-YYYY
+        m = raw.match(/^(\d{1,2})[-\/\.](\d{4})$/);
+        if (m) {
+          const mo = parseInt(m[1], 10);
+          if (mo >= 1 && mo <= 12) return `${m[2]}-${String(mo).padStart(2, '0')}`;
+        }
+
+        // 4. YYYYMM (6 digit)
+        m = raw.match(/^(\d{4})(0[1-9]|1[0-2])$/);
+        if (m) return `${m[1]}-${m[2]}`;
+
+        // 5. Nama bulan Indonesia/Inggris (misal: "Januari 2025", "Nov-25", "Des 2026")
+        const monthMap = {
+          jan: 1, januari: 1, january: 1,
+          feb: 2, peb: 2, februari: 2, february: 2,
+          mar: 3, maret: 3, march: 3,
+          apr: 4, april: 4,
+          mei: 5, may: 5,
+          jun: 6, juni: 6, june: 6,
+          jul: 7, juli: 7, july: 7,
+          agu: 8, agt: 8, aug: 8, agustus: 8, august: 8,
+          sep: 9, sept: 9, september: 9,
+          okt: 10, oct: 10, oktober: 10, october: 10,
+          nov: 11, nop: 11, november: 11,
+          des: 12, dec: 12, desember: 12, december: 12
+        };
+        const textMatch = raw.toLowerCase().match(/([a-z]+)[\s\-\/\.]+(\d{2,4})/);
+        if (textMatch && monthMap[textMatch[1]]) {
+          const mo = monthMap[textMatch[1]];
+          const yr = textMatch[2].length === 2 ? `20${textMatch[2]}` : textMatch[2];
+          return `${yr}-${String(mo).padStart(2, '0')}`;
+        }
+
         return currentYM;
       }
 
@@ -4128,7 +4203,15 @@
               const awalPasang = normalizeAwalPasang(
                 lowerMap.awal_pasang ?? lowerMap.awalpasang ?? lowerMap.tgl_pasang ?? lowerMap.tanggal_pasang
               );
-              const mulai = normalizeMulaiTagihan(lowerMap.mulai_tagihan ?? lowerMap.mulaitagihan);
+              const mulai = normalizeMulaiTagihan(
+                lowerMap.mulai_tagihan ??
+                lowerMap.mulaitagihan ??
+                lowerMap.awal_tagihan ??
+                lowerMap.awaltagihan ??
+                lowerMap.mulai_awal_tagihan ??
+                lowerMap.mulai_tagih ??
+                lowerMap.awal_tagih
+              );
               const penagihNama = String(lowerMap.nama_kolektor ?? lowerMap.penagih ?? '').trim();
               const statusRaw = String(lowerMap.status_aktif ?? 'aktif').trim().toLowerCase();
               const aktif = !(statusRaw === 'false' || statusRaw === '0' || statusRaw.includes('non') || statusRaw.includes('tidak'));
