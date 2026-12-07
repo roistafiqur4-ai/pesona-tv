@@ -3568,8 +3568,10 @@
         return;
       }
       const existing = editId ? state.data.pelanggan.find(c => c.id === editId) : null;
-      const defDesaId = existing ? existing.desa_id : state.data.desa[0].id;
-      const [initY, initM] = (existing?.mulai_tagihan || currentYM).split('-').map(Number);
+      const defDesaId = existing ? existing.desa_id : '';
+      const [initY, initM] = existing && existing.mulai_tagihan
+        ? existing.mulai_tagihan.split('-').map(Number)
+        : [0, 0];
 
       const baseYear = nowDate.getFullYear();
       const years = [];
@@ -3589,7 +3591,7 @@
                 `<div class="form-row-2">` +
                   `<div class="form-group">` +
                     `<label class="form-label">Nama Pelanggan <span class="req-star">*</span></label>` +
-                    `<input id="cf-nama" type="text" class="form-control" value="${escHtml(existing?.nama_pelanggan || '')}" required />` +
+                    `<input id="cf-nama" type="text" class="form-control" placeholder="Masukkan nama pelanggan" value="${escHtml(existing?.nama_pelanggan || '')}" required />` +
                   `</div>` +
                   `<div class="form-group">` +
                     `<label class="form-label">Nomor WA <span class="req-star">*</span></label>` +
@@ -3601,6 +3603,7 @@
                   `<div class="form-group">` +
                     `<label class="form-label">Desa <span class="req-star">*</span></label>` +
                     `<select id="cf-desa" class="form-control" required>` +
+                      `<option value="" ${!defDesaId ? 'selected' : ''}>-- Pilih Desa --</option>` +
                       state.data.desa.map(d => `<option value="${escHtml(d.id)}" ${d.id === defDesaId ? 'selected' : ''}>${escHtml(d.nama_desa)}</option>`).join('') +
                     `</select>` +
                   `</div>` +
@@ -3619,14 +3622,16 @@
                   `<div class="form-group">` +
                     `<label class="form-label">Jumlah TV <span class="req-star">*</span></label>` +
                     `<select id="cf-tv" class="form-control" required>` +
-                      [1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${(existing?.jumlah_tv || 1) === n ? 'selected' : ''}>${n} TV</option>`).join('') +
+                      `<option value="" ${!existing ? 'selected' : ''}>-- Pilih Jumlah TV --</option>` +
+                      [1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${existing && Number(existing.jumlah_tv) === n ? 'selected' : ''}>${n} TV</option>`).join('') +
                     `</select>` +
                   `</div>` +
                   `<div class="form-group">` +
                     `<label class="form-label">Jenis Tarif <span class="req-star">*</span></label>` +
                     `<select id="cf-tarif" class="form-control" required>` +
+                      `<option value="" ${!existing ? 'selected' : ''}>-- Pilih Jenis Tarif --</option>` +
                       `<option value="lama" ${existing?.jenis_tarif === 'lama' ? 'selected' : ''}>Tarif Lama (1 TV 30rb, 2 TV 45rb, +15rb/TV)</option>` +
-                      `<option value="baru" ${(existing?.jenis_tarif || 'baru') === 'baru' ? 'selected' : ''}>Tarif Baru (1 TV 35rb, 2 TV 50rb, +15rb/TV)</option>` +
+                      `<option value="baru" ${existing?.jenis_tarif === 'baru' ? 'selected' : ''}>Tarif Baru (1 TV 35rb, 2 TV 50rb, +15rb/TV)</option>` +
                     `</select>` +
                   `</div>` +
                 `</div>` +
@@ -3637,13 +3642,14 @@
                   `<div class="form-group">` +
                     `<label class="form-label">Mulai Awal Tagihan <span class="req-star">*</span></label>` +
                     `<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;">` +
-                      `<select id="cf-mulai-bulan" class="form-control">${BULAN_ID.map((n, i) => `<option value="${i + 1}" ${initM === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select>` +
-                      `<select id="cf-mulai-tahun" class="form-control">${years.map(y => `<option value="${y}" ${initY === y ? 'selected' : ''}>${y}</option>`).join('')}</select>` +
+                      `<select id="cf-mulai-bulan" class="form-control" required><option value="" ${!initM ? 'selected' : ''}>-- Bulan --</option>${BULAN_ID.map((n, i) => `<option value="${i + 1}" ${initM === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select>` +
+                      `<select id="cf-mulai-tahun" class="form-control" required><option value="" ${!initY ? 'selected' : ''}>-- Tahun --</option>${years.map(y => `<option value="${y}" ${initY === y ? 'selected' : ''}>${y}</option>`).join('')}</select>` +
                     `</div>` +
                   `</div>` +
                   `<div class="form-group">` +
-                    `<label class="form-label">Tukang Tagih (otomatis desa, bisa diubah)</label>` +
+                    `<label class="form-label">Tukang Tagih (otomatis desa, bisa diubah) <span class="req-star">*</span></label>` +
                     `<select id="cf-penagih" class="form-control" required>` +
+                      `<option value="" ${!existing?.penagih_id ? 'selected' : ''}>-- Pilih Tukang Tagih --</option>` +
                       state.data.penagih.map(p => `<option value="${escHtml(p.id)}" ${existing?.penagih_id === p.id ? 'selected' : ''}>${escHtml(p.nama)}</option>`).join('') +
                     `</select>` +
                   `</div>` +
@@ -3656,9 +3662,10 @@
                   `</div>` +
                   `<div class="form-group">` +
                     `<label class="form-label">Status Pelanggan <span class="req-star">*</span></label>` +
-                    `<select id="cf-status" class="form-control">` +
-                      `<option value="true" ${existing?.status_aktif !== false ? 'selected' : ''}>Aktif</option>` +
-                      `<option value="false" ${existing?.status_aktif === false ? 'selected' : ''}>Tidak Aktif</option>` +
+                    `<select id="cf-status" class="form-control" required>` +
+                      `<option value="" ${!existing ? 'selected' : ''}>-- Pilih Status --</option>` +
+                      `<option value="true" ${existing && existing.status_aktif !== false ? 'selected' : ''}>Aktif</option>` +
+                      `<option value="false" ${existing && existing.status_aktif === false ? 'selected' : ''}>Tidak Aktif</option>` +
                     `</select>` +
                   `</div>` +
                 `</div>` +
@@ -3683,23 +3690,36 @@
 
       function populateDusunAndDefaultCollector(isDesaChangedByUser) {
         const desaId = desaEl.value;
+        if (!desaId) {
+          dusunEl.innerHTML = `<option value="">-- Pilih Desa Terlebih Dahulu --</option>`;
+          if (isDesaChangedByUser) penagihEl.value = '';
+          return;
+        }
         const dusuns = state.data.dusun.filter(d => d.desa_id === desaId);
         if (dusuns.length === 0) {
           dusunEl.innerHTML = `<option value="">-- Belum ada dusun di desa ini --</option>`;
         } else {
-          dusunEl.innerHTML = dusuns.map(d =>
-            `<option value="${escHtml(d.id)}" ${existing?.dusun_id === d.id ? 'selected' : ''}>${escHtml(d.nama_dusun)}</option>`
-          ).join('');
+          const selDusunId = !isDesaChangedByUser && existing ? existing.dusun_id : '';
+          dusunEl.innerHTML = `<option value="" ${!selDusunId ? 'selected' : ''}>-- Pilih Dusun --</option>` +
+            dusuns.map(d =>
+              `<option value="${escHtml(d.id)}" ${selDusunId === d.id ? 'selected' : ''}>${escHtml(d.nama_dusun)}</option>`
+            ).join('');
         }
         if (isDesaChangedByUser || !existing) {
           const desaObj = state.data.desa.find(d => d.id === desaId);
           if (desaObj && desaObj.default_penagih_id) {
             penagihEl.value = desaObj.default_penagih_id;
+          } else if (isDesaChangedByUser) {
+            penagihEl.value = '';
           }
         }
       }
 
       function updateTarifPreview() {
+        if (!tvEl.value || !tarifEl.value) {
+          previewEl.innerHTML = `Pilih <strong>Jumlah TV</strong> dan <strong>Jenis Tarif</strong> untuk menghitung tagihan otomatis.`;
+          return;
+        }
         const nom = hitungTarif(tarifEl.value, tvEl.value);
         previewEl.innerHTML = `Tagihan Bulanan Otomatis: <strong style="font-size:15px;">${formatRp(nom)} / bulan</strong>`;
       }
@@ -3714,8 +3734,14 @@
 
       document.getElementById('cust-form').onsubmit = async (e) => {
         e.preventDefault();
-        if (!dusunEl.value) {
-          showToast('Desa yang dipilih belum memiliki data dusun. Tambahkan di menu Pengaturan.', 'error');
+        const namaVal = document.getElementById('cf-nama').value.trim();
+        const waVal = document.getElementById('cf-wa').value.trim();
+        const bulanVal = document.getElementById('cf-mulai-bulan').value;
+        const tahunVal = document.getElementById('cf-mulai-tahun').value;
+        const statusVal = document.getElementById('cf-status').value;
+
+        if (!namaVal || !waVal || !desaEl.value || !dusunEl.value || !tvEl.value || !tarifEl.value || !bulanVal || !tahunVal || !penagihEl.value || !statusVal) {
+          showToast('Semua kolom bertanda * wajib diisi / dipilih terlebih dahulu!', 'error');
           return;
         }
         const saveBtn = document.getElementById('cf-simpan');
@@ -3724,25 +3750,25 @@
         const jumlahTv = Number(tvEl.value);
         const jenisTarif = tarifEl.value;
         const nominal = hitungTarif(jenisTarif, jumlahTv);
-        const mulaiTagih = `${document.getElementById('cf-mulai-tahun').value}-${String(document.getElementById('cf-mulai-bulan').value).padStart(2, '0')}`;
+        const mulaiTagih = `${tahunVal}-${String(bulanVal).padStart(2, '0')}`;
 
         const kode = existing?.kode_pelanggan || formatPelangganCode(getNextPelangganCodeNumber());
 
         const payload = {
           id: existing ? existing.id : uid('pel'),
           kode_pelanggan: kode,
-          nama_pelanggan: document.getElementById('cf-nama').value.trim(),
+          nama_pelanggan: namaVal,
           desa_id: desaEl.value,
           dusun_id: dusunEl.value,
-          no_wa: document.getElementById('cf-wa').value.trim(),
+          no_wa: waVal,
           patokan: document.getElementById('cf-patokan').value.trim(),
           jumlah_tv: jumlahTv,
           jenis_tarif: jenisTarif,
           nominal_tagihan: nominal,
           awal_pasang: document.getElementById('cf-awal-pasang').value.trim(),
           mulai_tagihan: mulaiTagih,
-          penagih_id: penagihEl.value || null,
-          status_aktif: document.getElementById('cf-status').value === 'true'
+          penagih_id: penagihEl.value,
+          status_aktif: statusVal === 'true'
         };
 
         try {
