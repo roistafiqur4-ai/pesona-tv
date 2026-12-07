@@ -110,32 +110,37 @@
       display: none !important;
     }
 
-    /* Glassmorphism Utilities */
+    /* Glassmorphism Utilities - ringkas & ringan di GPU Desktop maupun HP */
     .glass-card {
-      background: var(--glass-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-shadow);
-      border-radius: var(--radius-lg);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-
-    /* Ringan tanpa backdrop-filter agar scroll ribuan kartu di HP tetap 60fps */
-    .glass-item {
       background: var(--glass-bg-strong);
       border: 1px solid var(--glass-border);
-      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+      box-shadow: var(--glass-shadow);
       border-radius: var(--radius-lg);
       transition: border-color 0.15s ease;
     }
 
+    .glass-item {
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.07);
+      border-radius: var(--radius-lg);
+    }
+
     .glass-strong {
       background: var(--glass-bg-strong);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
+    }
+
+    /* Skip layout/paint baris & kartu di luar layar */
+    .excel-table tbody tr {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 38px;
+    }
+
+    .billing-card {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 120px;
     }
 
     /* Preview Banner */
@@ -377,9 +382,7 @@
       flex-direction: column;
       padding: 18px 14px;
       border-right: 1px solid var(--glass-border);
-      background: var(--glass-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: var(--glass-bg-strong);
       z-index: 10;
     }
 
@@ -442,9 +445,7 @@
       justify-content: space-between;
       gap: 10px;
       border-bottom: 1px solid var(--glass-border);
-      background: var(--glass-bg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: var(--glass-bg-strong);
       z-index: 9;
     }
 
@@ -948,21 +949,30 @@
       position: fixed;
       inset: 0;
       z-index: 1000010;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(6px);
+      background: rgba(15, 23, 42, 0.58);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
 
     .modal-box {
       width: 100%;
       max-width: 560px;
       max-height: 90vh;
+      max-height: 90dvh;
       display: flex;
       flex-direction: column;
       border-radius: 20px;
+      overflow: hidden;
+    }
+
+    /* Penting agar form di dalam modal bisa scroll di layar HP */
+    .modal-box > form {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
       overflow: hidden;
     }
 
@@ -977,6 +987,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-shrink: 0;
     }
 
     .modal-header h3 {
@@ -988,7 +999,10 @@
     .modal-body {
       padding: 18px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       flex: 1;
+      min-height: 0;
     }
 
     .modal-footer {
@@ -999,6 +1013,7 @@
       justify-content: flex-end;
       gap: 8px;
       flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .form-row-2 {
@@ -1628,18 +1643,31 @@
 
     async function fetchAllRows(table, orderCol = null, ascending = true) {
       const pageSize = 1000;
-      let all = [];
-      let from = 0;
-      while (true) {
+      let q0 = state.supabase.from(table).select('*', { count: 'exact' });
+      if (orderCol) q0 = q0.order(orderCol, { ascending }).order('id', { ascending: true });
+      q0 = q0.range(0, pageSize - 1);
+      const { data: firstBatch, count, error } = await q0;
+      if (error) throw error;
+
+      const rows0 = firstBatch || [];
+      if (rows0.length < pageSize || (count !== null && count <= pageSize)) {
+        return rows0;
+      }
+
+      const totalRows = count || (pageSize * 5);
+      const promises = [];
+      for (let from = pageSize; from < totalRows; from += pageSize) {
         let q = state.supabase.from(table).select('*');
         if (orderCol) q = q.order(orderCol, { ascending }).order('id', { ascending: true });
         q = q.range(from, from + pageSize - 1);
-        const { data, error } = await q;
-        if (error) throw error;
-        const batch = data || [];
-        all = all.concat(batch);
-        if (batch.length < pageSize) break;
-        from += pageSize;
+        promises.push(q);
+      }
+
+      const restResults = await Promise.all(promises);
+      let all = rows0.slice();
+      for (const res of restResults) {
+        if (res.error) throw res.error;
+        if (res.data && res.data.length) all = all.concat(res.data);
       }
       return all;
     }
@@ -1917,6 +1945,23 @@
       };
     }
 
+    function getNextPelangganCodeNumber() {
+      let maxNum = 0;
+      for (const c of state.data.pelanggan) {
+        const code = String(c.kode_pelanggan || '').trim().toUpperCase();
+        const m = code.match(/^PLG-(\d+)$/) || code.match(/(\d+)$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      }
+      return maxNum + 1;
+    }
+
+    function formatPelangganCode(num) {
+      return `PLG-${String(num).padStart(4, '0')}`;
+    }
+
     function getBatchSize() {
       return window.matchMedia('(max-width: 820px)').matches ? 25 : 50;
     }
@@ -2123,14 +2168,21 @@
       }
 
       state.cache.paneKeys[activeId] = expectedKey;
-      if (activeId === 'dashboard') {
-        renderDashboard(paneEl);
-      } else if (activeId === 'penagihan') {
-        renderPenagihan(paneEl);
-      } else if (activeId === 'pelanggan') {
-        renderPelangganPage(paneEl);
-      } else if (activeId === 'pengaturan') {
-        renderPengaturanPage(paneEl);
+      const paintPane = () => {
+        if (activeId === 'dashboard') {
+          renderDashboard(paneEl);
+        } else if (activeId === 'penagihan') {
+          renderPenagihan(paneEl);
+        } else if (activeId === 'pelanggan') {
+          renderPelangganPage(paneEl);
+        } else if (activeId === 'pengaturan') {
+          renderPengaturanPage(paneEl);
+        }
+      };
+      if (forceRebuild || !paneEl.hasChildNodes()) {
+        requestAnimationFrame(paintPane);
+      } else {
+        paintPane();
       }
     }
 
@@ -2420,7 +2472,7 @@
             (sisaTunggakan > 0
               ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:12px;">` +
                   `<button type="button" id="btn-more-tunggakan" class="btn btn-outline btn-sm">Muat 50 Lagi (Sisa ${sisaTunggakan})</button>` +
-                  `<button type="button" id="btn-all-tunggakan" class="btn btn-soft btn-sm">Tampilkan Semua</button>` +
+                  `<button type="button" id="btn-all-tunggakan" class="btn btn-soft btn-sm">Muat 150 Lagi</button>` +
                 `</div>`
               : '') +
           `</div>` +
@@ -2432,7 +2484,7 @@
       const moreTBtn = document.getElementById('btn-more-tunggakan');
       if (moreTBtn) moreTBtn.onclick = () => { state.limits.dashTunggakan += 50; renderDashboard(container); };
       const allTBtn = document.getElementById('btn-all-tunggakan');
-      if (allTBtn) allTBtn.onclick = () => { state.limits.dashTunggakan = m.tunggakanRows.length; renderDashboard(container); };
+      if (allTBtn) allTBtn.onclick = () => { state.limits.dashTunggakan += 150; renderDashboard(container); };
     }
 
     function exportDashboardPdf(m) {
@@ -2597,7 +2649,7 @@
         (sisa > 0
           ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:14px;">` +
               `<button type="button" id="btn-more-bill" class="btn btn-outline btn-sm">Muat 50 Lagi (Sisa ${sisa})</button>` +
-              `<button type="button" id="btn-all-bill" class="btn btn-soft btn-sm">Tampilkan Semua</button>` +
+              `<button type="button" id="btn-all-bill" class="btn btn-soft btn-sm">Muat 150 Lagi</button>` +
             `</div>`
           : '')
       );
@@ -2673,9 +2725,9 @@
       const searchEl = document.getElementById('bill-search');
       searchEl.oninput = (e) => {
         state.filters.search = e.target.value;
-        state.limits.penagihan = 50;
+        state.limits.penagihan = getBatchSize();
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(renderPenagihanListOnly, 120);
+        searchTimer = setTimeout(renderPenagihanListOnly, 180);
       };
       document.getElementById('bill-status').onchange = (e) => { state.filters.status = e.target.value; state.limits.penagihan = 50; renderPenagihanListOnly(); };
       document.getElementById('bill-desa').onchange = (e) => { state.filters.desaId = e.target.value; state.limits.penagihan = 50; renderPenagihanListOnly(); };
@@ -2697,7 +2749,7 @@
           state.limits.penagihan += 50;
           renderPenagihanListOnly();
         } else if (e.target.closest('#btn-all-bill')) {
-          state.limits.penagihan = 999999;
+          state.limits.penagihan += 150;
           renderPenagihanListOnly();
         }
       };
@@ -3340,30 +3392,34 @@
       if (titleEl) titleEl.textContent = `Manajemen Data Pelanggan (${filtered.length})`;
 
       const rowsHtml = sliceList.length
-        ? sliceList.map((c, idx) => (
-          `<tr>` +
-            `<td class="center">${idx + 1}</td>` +
-            `<td>${escHtml(c.kode_pelanggan || '-')}</td>` +
-            `<td><strong>${escHtml(c.nama_pelanggan)}</strong></td>` +
-            `<td>${escHtml(getDesaName(c.desa_id))}</td>` +
-            `<td>${escHtml(getDusunName(c.dusun_id))}</td>` +
-            `<td>${escHtml(c.patokan || '-')}</td>` +
-            `<td>${escHtml(c.no_wa || '-')}</td>` +
-            `<td class="center">${c.jumlah_tv} TV</td>` +
-            `<td class="num"><strong>${formatRp(c.nominal_tagihan)}</strong></td>` +
-            `<td>${escHtml(c.awal_pasang || '-')}</td>` +
-            `<td>${escHtml(formatYM(c.mulai_tagihan, true))}</td>` +
-            `<td>${escHtml(getPenagihName(c.penagih_id))}</td>` +
-            `<td class="center">` +
-              `<button type="button" class="badge btn-toggle-status ${c.status_aktif ? 'badge-success' : 'badge-danger'}" data-id="${escHtml(c.id)}" title="Klik untuk ganti status Aktif / Non-Aktif">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</button>` +
-            `</td>` +
-            `<td style="white-space:nowrap;">` +
-              `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button> ` +
-              `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
-            `</td>` +
-          `</tr>`
-        )).join('')
-        : `<tr><td colspan="14" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
+        ? sliceList.map((c, idx) => {
+          const desaNama = getDesaName(c.desa_id);
+          const dusunNama = getDusunName(c.dusun_id);
+          const wilayah = (dusunNama && dusunNama !== '-' && dusunNama !== desaNama)
+            ? `${desaNama} / ${dusunNama}`
+            : desaNama;
+          return (
+            `<tr>` +
+              `<td class="center">${idx + 1}</td>` +
+              `<td>${escHtml(c.kode_pelanggan || '-')}</td>` +
+              `<td><strong>${escHtml(c.nama_pelanggan)}</strong></td>` +
+              `<td>${escHtml(wilayah)}</td>` +
+              `<td>${escHtml(c.no_wa || '-')}</td>` +
+              `<td class="center">${c.jumlah_tv} TV</td>` +
+              `<td class="num"><strong>${formatRp(c.nominal_tagihan)}</strong></td>` +
+              `<td>${escHtml(c.awal_pasang || '-')}</td>` +
+              `<td>${escHtml(getPenagihName(c.penagih_id))}</td>` +
+              `<td class="center">` +
+                `<button type="button" class="badge btn-toggle-status ${c.status_aktif ? 'badge-success' : 'badge-danger'}" data-id="${escHtml(c.id)}" title="Klik untuk ganti status Aktif / Non-Aktif">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</button>` +
+              `</td>` +
+              `<td style="white-space:nowrap;">` +
+                `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button> ` +
+                `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
+              `</td>` +
+            `</tr>`
+          );
+        }).join('')
+        : `<tr><td colspan="11" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
 
       const contentHtml = (
         `<div class="glass-card card-panel">` +
@@ -3375,14 +3431,11 @@
                   `<th>No</th>` +
                   `<th>ID Plg</th>` +
                   `<th>Nama Pelanggan</th>` +
-                  `<th>Desa</th>` +
-                  `<th>Dusun</th>` +
-                  `<th>Patokan</th>` +
+                  `<th>Desa / Dusun</th>` +
                   `<th>No WA</th>` +
                   `<th>TV</th>` +
                   `<th>Tarif</th>` +
                   `<th>Awal Pasang</th>` +
-                  `<th>Mulai Tagih</th>` +
                   `<th>Penagih</th>` +
                   `<th>Status</th>` +
                   `<th>Aksi</th>` +
@@ -3397,7 +3450,7 @@
       listWrap.innerHTML = contentHtml + (sisa > 0
         ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:14px;">` +
             `<button type="button" id="btn-more-cust" class="btn btn-outline btn-sm">Muat 50 Lagi (Sisa ${sisa})</button>` +
-            `<button type="button" id="btn-all-cust" class="btn btn-soft btn-sm">Tampilkan Semua</button>` +
+            `<button type="button" id="btn-more-cust-100" class="btn btn-soft btn-sm">Muat 150 Lagi</button>` +
           `</div>`
         : '');
     }
@@ -3447,9 +3500,9 @@
       const csEl = document.getElementById('cust-search');
       csEl.oninput = (e) => {
         state.filters.custSearch = e.target.value;
-        state.limits.pelanggan = 50;
+        state.limits.pelanggan = getBatchSize();
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(renderPelangganListOnly, 120);
+        searchTimer = setTimeout(renderPelangganListOnly, 180);
       };
       document.getElementById('cust-desa').onchange = (e) => { state.filters.custDesaId = e.target.value; state.limits.pelanggan = 50; renderPelangganListOnly(); };
       document.getElementById('cust-penagih').onchange = (e) => { state.filters.custPenagihId = e.target.value; state.limits.pelanggan = 50; renderPelangganListOnly(); };
@@ -3471,8 +3524,8 @@
         if (e.target.closest('#btn-more-cust')) {
           state.limits.pelanggan += 50;
           renderPelangganListOnly();
-        } else if (e.target.closest('#btn-all-cust')) {
-          state.limits.pelanggan = 999999;
+        } else if (e.target.closest('#btn-more-cust-100')) {
+          state.limits.pelanggan += 150;
           renderPelangganListOnly();
         }
       };
@@ -3491,11 +3544,13 @@
       const years = [];
       for (let y = baseYear - 3; y <= baseYear + 2; y++) years.push(y);
 
+      const nextAutoCode = existing?.kode_pelanggan || formatPelangganCode(getNextPelangganCodeNumber());
+
       const modalHtml = (
         `<div class="modal-backdrop">` +
           `<div class="glass-strong modal-box wide">` +
             `<div class="modal-header">` +
-              `<h3>${existing ? 'Edit Data Pelanggan' : 'Tambah Pelanggan Baru'}</h3>` +
+              `<h3>${existing ? 'Edit Data Pelanggan' : 'Tambah Pelanggan Baru'} <span class="badge badge-info" style="margin-left:6px;">${escHtml(nextAutoCode)}</span></h3>` +
               `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
             `</div>` +
             `<form id="cust-form">` +
@@ -3640,8 +3695,7 @@
         const nominal = hitungTarif(jenisTarif, jumlahTv);
         const mulaiTagih = `${document.getElementById('cf-mulai-tahun').value}-${String(document.getElementById('cf-mulai-bulan').value).padStart(2, '0')}`;
 
-        const nextSeq = state.data.pelanggan.length + 1;
-        const kode = existing?.kode_pelanggan || `PTV-${String(nextSeq).padStart(3, '0')}-${Math.floor(10 + Math.random() * 89)}`;
+        const kode = existing?.kode_pelanggan || formatPelangganCode(getNextPelangganCodeNumber());
 
         const payload = {
           id: existing ? existing.id : uid('pel'),
@@ -4025,11 +4079,28 @@
             const rawJson = XLSX.utils.sheet_to_json(sheet, { defval: '' });
 
             const existingByCode = new Map();
+            let maxCodeNum = getNextPelangganCodeNumber() - 1;
             state.data.pelanggan.forEach(c => {
               const k = String(c.kode_pelanggan || '').trim().toLowerCase();
               if (k) existingByCode.set(k, c);
             });
             const seenInFile = new Set();
+
+            // Pertama cari angka kode tertinggi yang sudah ada di file agar nomor otomatis tidak bertabrakan
+            for (const r of rawJson) {
+              for (const k of Object.keys(r)) {
+                const nk = k.trim().toLowerCase().replace(/[\s_-]+/g, '_');
+                if (nk === 'id_pelanggan' || nk === 'kode_pelanggan') {
+                  const val = String(r[k] || '').trim().toUpperCase();
+                  const m = val.match(/^PLG-(\d+)$/) || val.match(/(\d+)$/);
+                  if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (n > maxCodeNum) maxCodeNum = n;
+                  }
+                }
+              }
+            }
+            let nextAutoNum = maxCodeNum + 1;
 
             parsedRows = rawJson.map(r => {
               const lowerMap = {};
@@ -4038,7 +4109,7 @@
                 lowerMap[normKey] = r[k];
               });
 
-              const kode = String(lowerMap.id_pelanggan ?? lowerMap.kode_pelanggan ?? '').trim();
+              const rawKode = String(lowerMap.id_pelanggan ?? lowerMap.kode_pelanggan ?? '').trim();
               const nama = String(lowerMap.nama_pelanggan ?? lowerMap.nama ?? '').trim();
               const desa = String(lowerMap.desa ?? '').trim();
               const dusunRaw = String(lowerMap.dusun ?? '').trim();
@@ -4062,8 +4133,11 @@
               const statusRaw = String(lowerMap.status_aktif ?? 'aktif').trim().toLowerCase();
               const aktif = !(statusRaw === 'false' || statusRaw === '0' || statusRaw.includes('non') || statusRaw.includes('tidak'));
 
-              const existingCust = kode ? existingByCode.get(kode.toLowerCase()) || null : null;
-              return { kode, nama, desa, dusun, wa, patokan, tv, jenisTarif, nominal, awalPasang, mulai, penagihNama, aktif, existingId: existingCust?.id || null };
+              const existingCust = rawKode ? existingByCode.get(rawKode.toLowerCase()) || null : null;
+              const kode = (nama && desa)
+                ? (rawKode || formatPelangganCode(nextAutoNum++))
+                : '';
+              return { kode, isAutoKode: !rawKode, nama, desa, dusun, wa, patokan, tv, jenisTarif, nominal, awalPasang, mulai, penagihNama, aktif, existingId: existingCust?.id || null };
             }).filter(r => {
               if (!r.nama || !r.desa) return false;
               if (r.kode) {
@@ -4095,7 +4169,7 @@
           const newDusuns = [];
           const newCusts = [];
           const updCusts = [];
-          let seq = state.data.pelanggan.length + 1;
+          let autoSeqNum = getNextPelangganCodeNumber();
 
           const usedUsernames = new Set(
             state.data.penagih.map(p => String(p.username || '').toLowerCase())
@@ -4152,7 +4226,7 @@
             }
 
             const penagihId = penagihObj?.id || desaObj.default_penagih_id || state.data.penagih[0]?.id || null;
-            const autoKode = `PLG-${String(seq++).padStart(4, '0')}`;
+            const autoKode = formatPelangganCode(autoSeqNum++);
 
             const custPayload = {
               id: r.existingId || uid(),
