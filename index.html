@@ -2220,7 +2220,7 @@
         else totalNonAktif++;
       }
 
-      // Pemasukan Bulan Ini (berdasarkan tanggal_bayar pada bulan & tahun terpilih)
+      // Pemasukan Bulan Ini & per Penagih (mengikuti bulan tagihan yang dibayar: bulan_awal === selectedYM)
       const visiblePayments = isKasir
         ? state.data.pembayaran.filter(p => p.penagih_id === state.session.id)
         : state.data.pembayaran;
@@ -2228,7 +2228,7 @@
       let totalPemasukanBulanIni = 0;
       const uangMasukByPenagih = new Map();
       for (const p of state.data.pembayaran) {
-        if (ymFromIso(p.tanggal_bayar) === state.selectedYM) {
+        if (p.bulan_awal === state.selectedYM) {
           const amt = Number(p.total_bayar) || 0;
           uangMasukByPenagih.set(p.penagih_id, (uangMasukByPenagih.get(p.penagih_id) || 0) + amt);
           if (!isKasir || p.penagih_id === state.session.id) {
@@ -2276,10 +2276,7 @@
       // Pelanggan Bayar Lebih Dari Sebulan
       const multiMonthRows = [];
       for (const p of visiblePayments) {
-        if (Number(p.jumlah_bulan) > 1 && (
-          ymFromIso(p.tanggal_bayar) === state.selectedYM ||
-          (p.bulan_awal <= state.selectedYM && p.bulan_akhir >= state.selectedYM)
-        )) {
+        if (Number(p.jumlah_bulan) > 1 && p.bulan_awal <= state.selectedYM && p.bulan_akhir >= state.selectedYM) {
           const cust = state.indexes.pelangganMap.get(p.pelanggan_id);
           multiMonthRows.push({
             namaPelanggan: cust ? cust.nama_pelanggan : '(Terhapus)',
@@ -3023,9 +3020,9 @@
           state.data.pembayaran_detail.push(...newDetails);
           invalidateIndexes();
           closeModal();
-          showToast('Pembayaran berhasil disimpan!', 'success');
+          showToast('Pembayaran disimpan, mencetak struk...', 'success');
           renderApp();
-          openReceiptModal(payId);
+          await printEscPos58mm(newPay);
         } catch (err) {
           console.error(err);
           showToast('Gagal menyimpan pembayaran: ' + (err.message || ''), 'error');
