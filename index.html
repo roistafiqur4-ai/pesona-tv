@@ -776,9 +776,29 @@
       text-align: center;
     }
 
+    .excel-table.compact-table {
+      font-size: clamp(10.5px, 1.3vw, 12.5px);
+    }
+
+    .excel-table.compact-table th,
+    .excel-table.compact-table td {
+      padding: 6px 7px;
+      white-space: nowrap;
+    }
+
     .excel-table tfoot td {
       font-weight: 800;
       background: var(--accent-soft);
+    }
+
+    .btn-toggle-status {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-toggle-status:active {
+      transform: scale(0.95);
     }
 
     .num {
@@ -2250,17 +2270,16 @@
       const sumUang = m.progresRows.reduce((s, r) => s + r.uangMasuk, 0);
 
       const progresHtml = m.progresRows.length
-        ? m.progresRows.map((r, idx) => (
+        ? m.progresRows.map(r => (
           `<tr>` +
-            `<td class="center">${idx + 1}</td>` +
-            `<td><strong>${escHtml(r.nama)}</strong>${r.aktif ? '' : ' <span class="badge badge-muted">Non-Aktif</span>'}</td>` +
-            `<td class="num">${r.targetCount} plg<br><span style="font-size:11px;color:var(--text-muted);">${formatRp(r.targetNominal)}</span></td>` +
-            `<td class="num"><span class="badge badge-success">${r.sudahCount}</span></td>` +
-            `<td class="num"><span class="badge ${r.belumCount > 0 ? 'badge-warning' : 'badge-muted'}">${r.belumCount}</span></td>` +
+            `<td style="text-align:left;"><strong>${escHtml(r.nama)}</strong>${r.aktif ? '' : ' <span style="font-size:10px;color:var(--text-muted);">(Non-Aktif)</span>'}</td>` +
+            `<td class="num">${r.targetCount}</td>` +
+            `<td class="num" style="color:var(--success);font-weight:700;">${r.sudahCount}</td>` +
+            `<td class="num" style="color:${r.belumCount > 0 ? 'var(--danger)' : 'var(--text-muted)'};font-weight:700;">${r.belumCount}</td>` +
             `<td class="num"><strong>${formatRp(r.uangMasuk)}</strong></td>` +
           `</tr>`
         )).join('')
-        : `<tr><td colspan="6" class="empty-state">Belum ada data tukang tagih.</td></tr>`;
+        : `<tr><td colspan="5" class="empty-state">Belum ada data tukang tagih.</td></tr>`;
 
       const multiHtml = m.multiMonthRows.length
         ? m.multiMonthRows.map((r, idx) => (
@@ -2278,20 +2297,16 @@
       const visibleTunggakan = m.tunggakanRows.slice(0, state.limits.dashTunggakan);
       const sisaTunggakan = Math.max(0, m.tunggakanRows.length - visibleTunggakan.length);
       const tunggakanHtml = visibleTunggakan.length
-        ? visibleTunggakan.map((r, idx) => {
-          const waLink = normalizeWa(r.noWa);
-          return (
+        ? visibleTunggakan.map((r, idx) => (
             `<tr>` +
               `<td class="center">${idx + 1}</td>` +
               `<td><strong>${escHtml(r.namaPelanggan)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escHtml(r.desa)} - ${escHtml(r.dusun)}</span></td>` +
-              `<td><a href="https://wa.me/${escHtml(waLink)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-weight:600;">${escHtml(r.noWa)}</a></td>` +
               `<td><span class="badge badge-danger">${r.jumlahBulan} Bulan</span><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${escHtml(r.daftarBulan)}</div></td>` +
               `<td class="num"><strong style="color:var(--danger);">${formatRp(r.estimasiNominal)}</strong></td>` +
               `<td>${escHtml(r.penagihNama)}</td>` +
             `</tr>`
-          );
-        }).join('')
-        : `<tr><td colspan="6" class="empty-state">Tidak ada pelanggan menunggak hingga ${escHtml(formatYM(state.selectedYM))}.</td></tr>`;
+          )).join('')
+        : `<tr><td colspan="5" class="empty-state">Tidak ada pelanggan menunggak hingga ${escHtml(formatYM(state.selectedYM))}.</td></tr>`;
 
       container.innerHTML = (
         `<div class="page-section">` +
@@ -2310,7 +2325,7 @@
           `</div>` +
 
           `<div class="stats-grid">` +
-            `<div class="glass-card stat-card">` +
+            `<div class="glass-card stat-card" style="padding:13px 15px;gap:6px;">` +
               `<div class="stat-head">` +
                 `<span class="stat-label">Pelanggan Aktif</span>` +
                 `<div class="stat-icon" style="background:var(--success-soft);color:var(--success);">` +
@@ -2318,10 +2333,9 @@
                 `</div>` +
               `</div>` +
               `<div class="stat-value" style="color:var(--success);">${m.totalAktif}</div>` +
-              `<div class="stat-note">Keseluruhan (semua periode)</div>` +
             `</div>` +
 
-            `<div class="glass-card stat-card">` +
+            `<div class="glass-card stat-card" style="padding:13px 15px;gap:6px;">` +
               `<div class="stat-head">` +
                 `<span class="stat-label">Pelanggan Non-Aktif</span>` +
                 `<div class="stat-icon" style="background:var(--danger-soft);color:var(--danger);">` +
@@ -2329,48 +2343,35 @@
                 `</div>` +
               `</div>` +
               `<div class="stat-value" style="color:var(--danger);">${m.totalNonAktif}</div>` +
-              `<div class="stat-note">Keseluruhan (semua periode)</div>` +
             `</div>` +
 
-            `<div class="glass-card stat-card stat-card-wide-mobile">` +
+            `<div class="glass-card stat-card stat-card-wide-mobile" style="padding:13px 15px;gap:6px;">` +
               `<div class="stat-head">` +
-                `<span class="stat-label">Pemasukan (${escHtml(formatYM(state.selectedYM, true))})</span>` +
+                `<span class="stat-label">Total Pemasukan Bulan Ini</span>` +
                 `<div class="stat-icon" style="background:var(--accent-soft);color:var(--accent);">` +
                   `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>` +
                 `</div>` +
               `</div>` +
               `<div class="stat-value" style="color:var(--accent);">${formatRp(m.totalPemasukanBulanIni)}</div>` +
-              `<div class="stat-note">Uang masuk bulan terpilih</div>` +
             `</div>` +
           `</div>` +
 
           `<div class="glass-card card-panel">` +
-            `<div class="panel-header">` +
-              `<h3 class="panel-title">Progres per Tukang Tagih (${escHtml(formatYM(state.selectedYM))})</h3>` +
-              `<span class="badge badge-info">Format Rekap Excel</span>` +
+            `<div class="panel-header" style="margin-bottom:8px;">` +
+              `<h3 class="panel-title">Progres Per Tukang Tagih</h3>` +
             `</div>` +
             `<div class="table-wrap">` +
-              `<table class="excel-table">` +
+              `<table class="excel-table compact-table">` +
                 `<thead>` +
                   `<tr>` +
-                    `<th style="width:42px;">No</th>` +
-                    `<th>Nama Tukang Tagih</th>` +
+                    `<th style="text-align:left;">Nama Penagih</th>` +
                     `<th>Target</th>` +
                     `<th>Sudah Tagih</th>` +
                     `<th>Belum Tagih</th>` +
-                    `<th>Total Uang Masuk</th>` +
+                    `<th>Total Masuk</th>` +
                   `</tr>` +
                 `</thead>` +
                 `<tbody>${progresHtml}</tbody>` +
-                `<tfoot>` +
-                  `<tr>` +
-                    `<td colspan="2" class="center">TOTAL</td>` +
-                    `<td class="num">${sumTarget} plg (${formatRp(sumTargetRp)})</td>` +
-                    `<td class="num">${sumSudah} plg</td>` +
-                    `<td class="num">${sumBelum} plg</td>` +
-                    `<td class="num">${formatRp(sumUang)}</td>` +
-                  `</tr>` +
-                `</tfoot>` +
               `</table>` +
             `</div>` +
           `</div>` +
@@ -2408,7 +2409,6 @@
                   `<tr>` +
                     `<th style="width:42px;">No</th>` +
                     `<th>Pelanggan & Wilayah</th>` +
-                    `<th>No WA</th>` +
                     `<th>Bulan Menunggak</th>` +
                     `<th class="num">Estimasi Tagihan</th>` +
                     `<th>Penagih</th>` +
@@ -2490,10 +2490,10 @@
       doc.text('3. Daftar Pelanggan Menunggak Lengkap', 14, doc.lastAutoTable.finalY + 9);
       doc.autoTable({
         startY: doc.lastAutoTable.finalY + 12,
-        head: [['No', 'Pelanggan', 'Desa / Dusun', 'No WA', 'Tunggakan', 'Estimasi', 'Penagih']],
+        head: [['No', 'Pelanggan', 'Desa / Dusun', 'Tunggakan', 'Estimasi', 'Penagih']],
         body: m.tunggakanRows.length
-          ? m.tunggakanRows.map((r, i) => [i + 1, r.namaPelanggan, `${r.desa} - ${r.dusun}`, r.noWa, `${r.jumlahBulan} bln (${r.daftarBulan})`, formatRp(r.estimasiNominal), r.penagihNama])
-          : [['-', 'Tidak ada pelanggan menunggak', '-', '-', '-', '-', '-']],
+          ? m.tunggakanRows.map((r, i) => [i + 1, r.namaPelanggan, `${r.desa} - ${r.dusun}`, `${r.jumlahBulan} bln (${r.daftarBulan})`, formatRp(r.estimasiNominal), r.penagihNama])
+          : [['-', 'Tidak ada pelanggan menunggak', '-', '-', '-', '-']],
         theme: 'grid',
         styles: { fontSize: 8 }
       });
@@ -2544,44 +2544,48 @@
           const desaNama = getDesaName(c.desa_id);
           const dusunNama = getDusunName(c.dusun_id);
           const penagihNama = getPenagihName(c.penagih_id);
+          const lokasiTxt = `${desaNama}${dusunNama && dusunNama !== '-' && dusunNama !== desaNama ? ' • ' + dusunNama : ''}${c.patokan ? ' (' + c.patokan + ')' : ''}`;
+          const hasPhone = c.no_wa && c.no_wa !== '-';
 
           return (
-            `<div class="glass-item billing-card">` +
-              `<div class="billing-card-top">` +
-                `<div>` +
-                  `<h4 class="billing-name">${escHtml(c.nama_pelanggan)}</h4>` +
-                  `<div class="billing-meta">` +
-                    `${escHtml(desaNama)} • ${escHtml(dusunNama)}` +
-                    `${c.patokan ? `<br>Patokan: ${escHtml(c.patokan)}` : ''}` +
-                    `<br>WA: ${escHtml(c.no_wa)} • Penagih: <strong>${escHtml(penagihNama)}</strong>` +
+            `<div class="glass-item billing-card" style="padding:12px 14px;gap:8px;">` +
+              `<div class="billing-card-top" style="align-items:center;">` +
+                `<div style="min-width:0;flex:1;">` +
+                  `<h4 class="billing-name" style="font-size:14px;line-height:1.25;">${escHtml(c.nama_pelanggan)}</h4>` +
+                  `<div class="billing-meta" style="display:flex;align-items:flex-start;gap:4px;font-size:11.5px;margin-top:3px;">` +
+                    `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;margin-top:2px;color:var(--danger);"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>` +
+                    `<span>${escHtml(lokasiTxt)}</span>` +
                   `</div>` +
                 `</div>` +
-                `${paidDet
-                  ? `<span class="badge badge-success">Sudah Bayar</span>`
-                  : `<span class="badge badge-warning">Belum Bayar</span>`}` +
-              `</div>` +
-
-              `<div class="billing-price-row">` +
-                `<span>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Tarif Lama' : 'Tarif Baru'})</span>` +
-                `<strong>${formatRp(c.nominal_tagihan)}/bln</strong>` +
+                `<span class="badge" style="background:var(--accent-soft);color:var(--accent);border:1px solid var(--glass-border);padding:5px 10px;font-size:11.5px;">` +
+                  `${c.jumlah_tv} TV • ${formatRp(c.nominal_tagihan)}` +
+                `</span>` +
               `</div>` +
 
               (!paidDet && unpaidAll.length > 1
-                ? `<div style="font-size:11.5px;color:var(--danger);font-weight:600;">Menunggak ${unpaidAll.length} bulan (s/d ${escHtml(formatYM(state.selectedYM, true))})</div>`
+                ? `<div style="font-size:11px;color:var(--danger);font-weight:700;">Menunggak ${unpaidAll.length} bulan (s/d ${escHtml(formatYM(state.selectedYM, true))})</div>`
                 : '') +
 
               (paidDet && paymentObj
-                ? `<div style="font-size:11.5px;color:var(--success);font-weight:600;">Lunas (${paymentObj.jumlah_bulan} bln: ${escHtml(formatYM(paymentObj.bulan_awal, true))} - ${escHtml(formatYM(paymentObj.bulan_akhir, true))}) • Next: ${escHtml(formatYM(paymentObj.tagihan_selanjutnya, true))}</div>`
+                ? `<div style="font-size:11px;color:var(--success);font-weight:700;">Lunas (${paymentObj.jumlah_bulan} bln: ${escHtml(formatYM(paymentObj.bulan_awal, true))} - ${escHtml(formatYM(paymentObj.bulan_akhir, true))}) • Next: ${escHtml(formatYM(paymentObj.tagihan_selanjutnya, true))}</div>`
                 : '') +
 
-              `<div class="billing-actions">` +
-                `<a href="https://wa.me/${escHtml(normalizeWa(c.no_wa))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">WA</a>` +
-                (paidDet && paymentObj
-                  ? `<button type="button" class="btn btn-soft btn-sm btn-show-receipt" data-pay-id="${escHtml(paymentObj.id)}">Struk / Cetak 58mm</button>` +
-                    (state.session.role === 'admin'
-                      ? `<button type="button" class="btn btn-outline btn-sm btn-cancel-pay" style="color:var(--danger);" data-pay-id="${escHtml(paymentObj.id)}">Batal</button>`
-                      : '')
-                  : `<button type="button" class="btn btn-primary btn-sm btn-open-bayar" data-cust-id="${escHtml(c.id)}">Bayar Sekarang</button>`) +
+              `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px dashed var(--table-border);">` +
+                `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--text-muted);font-weight:600;">` +
+                  (hasPhone
+                    ? `<span style="display:inline-flex;align-items:center;gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--danger);"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>${escHtml(c.no_wa)}</span>`
+                    : '') +
+                  `<span style="display:inline-flex;align-items:center;gap:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--accent);"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>${escHtml(penagihNama)}</span>` +
+                `</div>` +
+
+                `<div style="display:flex;align-items:center;gap:6px;margin-left:auto;">` +
+                  (paidDet && paymentObj
+                    ? `<button type="button" class="btn btn-soft btn-sm btn-show-receipt" data-pay-id="${escHtml(paymentObj.id)}">Struk 58mm</button>` +
+                      (state.session.role === 'admin'
+                        ? `<button type="button" class="btn btn-outline btn-sm btn-cancel-pay" style="color:var(--danger);" data-pay-id="${escHtml(paymentObj.id)}">Batal</button>`
+                        : '')
+                    : `<button type="button" class="btn btn-success btn-sm btn-open-bayar" data-cust-id="${escHtml(c.id)}">Bayar</button>`) +
+                `</div>` +
               `</div>` +
             `</div>`
           );
@@ -2995,21 +2999,51 @@
       return `${dd}/${mm}/${yyyy} ${hh}:${mi}:${ss}`;
     }
 
+    function parseReceiptSettings() {
+      const cfg = state.data.pengaturan || {};
+      const usaha = (cfg.nama_usaha || 'PESONA TV').trim() || 'PESONA TV';
+
+      const rawAddr = String(cfg.subjudul_struk || '').trim();
+      const addrLines = (!rawAddr || rawAddr === 'Layanan TV Kabel Digital' || rawAddr === 'Layanan TV Kabel')
+        ? ['JL. TIKUNGAN MESRAH KARANG LOAR']
+        : rawAddr.split('\n').map(s => s.trim()).filter(Boolean);
+
+      const defaults = {
+        usaha,
+        alamatUsaha: addrLines[0] || 'JL. TIKUNGAN MESRAH KARANG LOAR',
+        headerTambahan: addrLines.slice(1).join('\n'),
+        statusLunas: '[ *** LUNAS *** ]',
+        labelLayanan: 'No. Layanan PESONA TV:',
+        noLayanan: '081931535559/082132627205',
+        catatanBawah: ''
+      };
+
+      const rawFooter = String(cfg.footer_struk || '').trim();
+      if (rawFooter.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(rawFooter);
+          return {
+            usaha,
+            alamatUsaha: parsed.alamatUsaha !== undefined ? parsed.alamatUsaha : defaults.alamatUsaha,
+            headerTambahan: parsed.headerTambahan !== undefined ? parsed.headerTambahan : defaults.headerTambahan,
+            statusLunas: parsed.statusLunas !== undefined ? parsed.statusLunas : defaults.statusLunas,
+            labelLayanan: parsed.labelLayanan !== undefined ? parsed.labelLayanan : defaults.labelLayanan,
+            noLayanan: parsed.noLayanan !== undefined ? parsed.noLayanan : defaults.noLayanan,
+            catatanBawah: parsed.catatanBawah !== undefined ? parsed.catatanBawah : defaults.catatanBawah
+          };
+        } catch (_) {}
+      }
+
+      if (rawFooter && !rawFooter.toLowerCase().includes('terima kasih')) {
+        defaults.noLayanan = rawFooter;
+      }
+      return defaults;
+    }
+
     function getReceiptData(payObj) {
       const cust = state.indexes.pelangganMap.get(payObj.pelanggan_id) ||
         state.data.pelanggan.find(c => c.id === payObj.pelanggan_id) || {};
-      const cfg = state.data.pengaturan || {};
-      const usaha = (cfg.nama_usaha || 'PESONA TV').toUpperCase();
-
-      const rawAddr = String(cfg.subjudul_struk || '').trim();
-      const alamatUsaha = (!rawAddr || rawAddr === 'Layanan TV Kabel Digital' || rawAddr === 'Layanan TV Kabel')
-        ? 'JL. TIKUNGAN MESRAH KARANG LOAR'
-        : rawAddr.toUpperCase();
-
-      const rawFooter = String(cfg.footer_struk || '').trim();
-      const noLayanan = (!rawFooter || rawFooter.toLowerCase().includes('terima kasih'))
-        ? '081931535559/082132627205'
-        : rawFooter;
+      const rs = parseReceiptSettings();
 
       const desaNama = getDesaName(cust.desa_id);
       const dusunNama = getDusunName(cust.dusun_id);
@@ -3022,9 +3056,13 @@
         : (payObj.bulan_awal || '-');
 
       return {
-        usaha,
-        alamatUsaha,
-        noLayanan,
+        usaha: rs.usaha.toUpperCase(),
+        alamatUsaha: rs.alamatUsaha,
+        headerTambahan: rs.headerTambahan,
+        statusLunas: rs.statusLunas,
+        labelLayanan: rs.labelLayanan,
+        noLayanan: rs.noLayanan,
+        catatanBawah: rs.catatanBawah,
         noNota: payObj.no_struk || '-',
         tanggal: formatReceiptDateTime(payObj.tanggal_bayar),
         penagih: getPenagihName(payObj.penagih_id),
@@ -3042,10 +3080,12 @@
     function buildReceiptLines(payObj) {
       const r = getReceiptData(payObj);
       const line = '--------------------------------';
-
-      return [
-        padCenter(r.usaha),
-        padCenter(r.alamatUsaha),
+      const lines = [padCenter(r.usaha)];
+      if (r.alamatUsaha) lines.push(padCenter(r.alamatUsaha));
+      if (r.headerTambahan) {
+        r.headerTambahan.split('\n').map(s => s.trim()).filter(Boolean).forEach(l => lines.push(padCenter(l)));
+      }
+      lines.push(
         line,
         padBetween('No. Nota', r.noNota),
         padBetween('Tanggal', r.tanggal),
@@ -3061,13 +3101,16 @@
         padBetween('Durasi', r.durasi),
         line,
         padBetween('TOTAL BAYAR', r.totalBayar),
-        line,
-        padCenter('[ *** LUNAS *** ]'),
-        line,
-        padCenter('No. Layanan PESONA TV:'),
-        padCenter(r.noLayanan),
-        ''
-      ].join('\n');
+        line
+      );
+      if (r.statusLunas) lines.push(padCenter(r.statusLunas), line);
+      if (r.labelLayanan) lines.push(padCenter(r.labelLayanan));
+      if (r.noLayanan) lines.push(padCenter(r.noLayanan));
+      if (r.catatanBawah) {
+        r.catatanBawah.split('\n').map(s => s.trim()).filter(Boolean).forEach(l => lines.push(padCenter(l)));
+      }
+      lines.push('');
+      return lines.join('\n');
     }
 
     async function connectBluetoothPrinter() {
@@ -3145,7 +3188,8 @@
           encoder.encode(`${r.usaha}\n`),
           new Uint8Array([0x1D, 0x21, 0x00]),       // Normal Size
           new Uint8Array([0x1B, 0x45, 0x00]),       // Bold Off
-          encoder.encode(`${r.alamatUsaha}\n`),
+          encoder.encode(r.alamatUsaha ? `${r.alamatUsaha}\n` : ''),
+          encoder.encode(r.headerTambahan ? `${r.headerTambahan}\n` : ''),
           new Uint8Array([0x1B, 0x61, 0x00]),       // Align Left
           encoder.encode(`${line}\n`),
           encoder.encode(`${padBetween('No. Nota', r.noNota)}\n`),
@@ -3169,11 +3213,13 @@
           encoder.encode(`${line}\n`),
           new Uint8Array([0x1B, 0x61, 0x01]),       // Align Center
           new Uint8Array([0x1B, 0x45, 0x01]),       // Bold On
-          encoder.encode('[ *** LUNAS *** ]\n'),
+          encoder.encode(r.statusLunas ? `${r.statusLunas}\n` : ''),
           new Uint8Array([0x1B, 0x45, 0x00]),       // Bold Off
-          encoder.encode(`${line}\n`),
-          encoder.encode('No. Layanan PESONA TV:\n'),
-          encoder.encode(`${r.noLayanan}\n\n\n`),
+          encoder.encode(r.statusLunas ? `${line}\n` : ''),
+          encoder.encode(r.labelLayanan ? `${r.labelLayanan}\n` : ''),
+          encoder.encode(r.noLayanan ? `${r.noLayanan}\n` : ''),
+          encoder.encode(r.catatanBawah ? `${r.catatanBawah}\n` : ''),
+          encoder.encode('\n\n'),
           new Uint8Array([0x1B, 0x64, 0x02])        // Feed 2 lines
         ];
 
@@ -3262,6 +3308,27 @@
       });
     }
 
+    async function toggleCustomerStatus(custId) {
+      const cust = state.indexes.pelangganMap.get(custId) || state.data.pelanggan.find(c => c.id === custId);
+      if (!cust) return;
+      const nextStatus = !cust.status_aktif;
+      try {
+        if (!IS_PREVIEW && state.supabase) {
+          const { error } = await state.supabase
+            .from('pelanggan')
+            .update({ status_aktif: nextStatus })
+            .eq('id', custId);
+          if (error) throw error;
+        }
+        cust.status_aktif = nextStatus;
+        invalidateIndexes();
+        renderPelangganListOnly();
+        showToast(`${cust.nama_pelanggan} diubah menjadi ${nextStatus ? 'Aktif' : 'Non-Aktif'}`, 'success');
+      } catch (err) {
+        showToast('Gagal mengubah status: ' + (err.message || ''), 'error');
+      }
+    }
+
     function renderPelangganListOnly() {
       const listWrap = document.getElementById('cust-list-wrap');
       const titleEl = document.getElementById('cust-panel-title');
@@ -3272,82 +3339,60 @@
       const sisa = Math.max(0, filtered.length - sliceList.length);
       if (titleEl) titleEl.textContent = `Manajemen Data Pelanggan (${filtered.length})`;
 
-      const isMobile = window.matchMedia('(max-width: 820px)').matches;
-      let contentHtml = '';
+      const rowsHtml = sliceList.length
+        ? sliceList.map((c, idx) => (
+          `<tr>` +
+            `<td class="center">${idx + 1}</td>` +
+            `<td>${escHtml(c.kode_pelanggan || '-')}</td>` +
+            `<td><strong>${escHtml(c.nama_pelanggan)}</strong></td>` +
+            `<td>${escHtml(getDesaName(c.desa_id))}</td>` +
+            `<td>${escHtml(getDusunName(c.dusun_id))}</td>` +
+            `<td>${escHtml(c.patokan || '-')}</td>` +
+            `<td>${escHtml(c.no_wa || '-')}</td>` +
+            `<td class="center">${c.jumlah_tv} TV</td>` +
+            `<td class="num"><strong>${formatRp(c.nominal_tagihan)}</strong></td>` +
+            `<td>${escHtml(c.awal_pasang || '-')}</td>` +
+            `<td>${escHtml(formatYM(c.mulai_tagihan, true))}</td>` +
+            `<td>${escHtml(getPenagihName(c.penagih_id))}</td>` +
+            `<td class="center">` +
+              `<button type="button" class="badge btn-toggle-status ${c.status_aktif ? 'badge-success' : 'badge-danger'}" data-id="${escHtml(c.id)}" title="Klik untuk ganti status Aktif / Non-Aktif">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</button>` +
+            `</td>` +
+            `<td style="white-space:nowrap;">` +
+              `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button> ` +
+              `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
+            `</td>` +
+          `</tr>`
+        )).join('')
+        : `<tr><td colspan="14" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
 
-      if (isMobile) {
-        const mobileCardsHtml = sliceList.length
-          ? sliceList.map((c, idx) => (
-            `<div class="glass-item billing-card">` +
-              `<div class="billing-card-top">` +
-                `<div>` +
-                  `<div style="font-size:11px;color:var(--text-muted);font-weight:700;">#${idx + 1} • ${escHtml(c.kode_pelanggan || '-')}</div>` +
-                  `<h4 class="billing-name">${escHtml(c.nama_pelanggan)}</h4>` +
-                  `<div class="billing-meta">` +
-                    `${escHtml(getDesaName(c.desa_id))} • ${escHtml(getDusunName(c.dusun_id))}` +
-                    `${c.patokan ? `<br>Patokan: ${escHtml(c.patokan)}` : ''}` +
-                    `<br>WA: ${escHtml(c.no_wa)} • Mulai: ${escHtml(formatYM(c.mulai_tagihan, true))}` +
-                    `<br>Penagih: <strong>${escHtml(getPenagihName(c.penagih_id))}</strong>` +
-                  `</div>` +
-                `</div>` +
-                `<span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span>` +
-              `</div>` +
-              `<div class="billing-price-row">` +
-                `<span>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Tarif Lama' : 'Tarif Baru'})</span>` +
-                `<strong>${formatRp(c.nominal_tagihan)}/bln</strong>` +
-              `</div>` +
-              `<div class="billing-actions">` +
-                `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button>` +
-                `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
-              `</div>` +
-            `</div>`
-          )).join('')
-          : `<div class="glass-item empty-state">Belum ada data pelanggan sesuai filter.</div>`;
-
-        contentHtml = `<div style="display:grid;grid-template-columns:1fr;gap:10px;">${mobileCardsHtml}</div>`;
-      } else {
-        const rowsHtml = sliceList.length
-          ? sliceList.map((c, idx) => (
-            `<tr>` +
-              `<td class="center">${idx + 1}</td>` +
-              `<td><strong>${escHtml(c.nama_pelanggan)}</strong><br><span style="font-size:11px;color:var(--text-muted);">${escHtml(c.kode_pelanggan || '')}</span></td>` +
-              `<td>${escHtml(getDesaName(c.desa_id))}<br><span style="font-size:11px;color:var(--text-muted);">${escHtml(getDusunName(c.dusun_id))}${c.patokan ? ' • ' + escHtml(c.patokan) : ''}</span></td>` +
-              `<td>${escHtml(c.no_wa)}</td>` +
-              `<td>${c.jumlah_tv} TV (${c.jenis_tarif === 'lama' ? 'Lama' : 'Baru'})<br><strong>${formatRp(c.nominal_tagihan)}</strong></td>` +
-              `<td>${escHtml(formatYM(c.mulai_tagihan, true))}</td>` +
-              `<td>${escHtml(getPenagihName(c.penagih_id))}</td>` +
-              `<td><span class="badge ${c.status_aktif ? 'badge-success' : 'badge-danger'}">${c.status_aktif ? 'Aktif' : 'Non-Aktif'}</span></td>` +
-              `<td style="white-space:nowrap;">` +
-                `<button type="button" class="btn btn-outline btn-sm btn-edit-cust" data-id="${escHtml(c.id)}">Edit</button> ` +
-                `<button type="button" class="btn btn-outline btn-sm btn-del-cust" style="color:var(--danger);" data-id="${escHtml(c.id)}">Hapus</button>` +
-              `</td>` +
-            `</tr>`
-          )).join('')
-          : `<tr><td colspan="9" class="empty-state">Belum ada data pelanggan sesuai filter.</td></tr>`;
-
-        contentHtml = (
-          `<div class="glass-card card-panel">` +
-            `<div class="table-wrap">` +
-              `<table>` +
-                `<thead>` +
-                  `<tr>` +
-                    `<th style="width:40px;">No</th>` +
-                    `<th>Nama Pelanggan</th>` +
-                    `<th>Desa / Dusun / Patokan</th>` +
-                    `<th>No WA</th>` +
-                    `<th>TV & Tarif</th>` +
-                    `<th>Mulai Tagih</th>` +
-                    `<th>Penagih</th>` +
-                    `<th>Status</th>` +
-                    `<th>Aksi</th>` +
-                  `</tr>` +
-                `</thead>` +
-                `<tbody>${rowsHtml}</tbody>` +
-              `</table>` +
-            `</div>` +
-          `</div>`
-        );
-      }
+      const contentHtml = (
+        `<div class="glass-card card-panel">` +
+          `<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Tip: Klik label <strong>Aktif / Non-Aktif</strong> langsung di tabel untuk mengubah status pelanggan.</div>` +
+          `<div class="table-wrap">` +
+            `<table class="excel-table compact-table">` +
+              `<thead>` +
+                `<tr>` +
+                  `<th>No</th>` +
+                  `<th>ID Plg</th>` +
+                  `<th>Nama Pelanggan</th>` +
+                  `<th>Desa</th>` +
+                  `<th>Dusun</th>` +
+                  `<th>Patokan</th>` +
+                  `<th>No WA</th>` +
+                  `<th>TV</th>` +
+                  `<th>Tarif</th>` +
+                  `<th>Awal Pasang</th>` +
+                  `<th>Mulai Tagih</th>` +
+                  `<th>Penagih</th>` +
+                  `<th>Status</th>` +
+                  `<th>Aksi</th>` +
+                `</tr>` +
+              `</thead>` +
+              `<tbody>${rowsHtml}</tbody>` +
+            `</table>` +
+          `</div>` +
+        `</div>`
+      );
 
       listWrap.innerHTML = contentHtml + (sisa > 0
         ? `<div style="display:flex;justify-content:center;gap:8px;margin-top:14px;">` +
@@ -3415,8 +3460,10 @@
       document.getElementById('btn-move-collector').onclick = () => openMoveCollectorModal();
       document.getElementById('btn-pdf-cust').onclick = () => exportCustomersPdf(getFilteredCustomers());
 
-      // Event delegation: 1 listener untuk edit, hapus & pagination
+      // Event delegation: 1 listener untuk toggle status, edit, hapus & pagination
       document.getElementById('cust-list-wrap').onclick = (e) => {
+        const toggleBtn = e.target.closest('.btn-toggle-status');
+        if (toggleBtn) return toggleCustomerStatus(toggleBtn.getAttribute('data-id'));
         const editBtn = e.target.closest('.btn-edit-cust');
         if (editBtn) return openCustomerFormModal(editBtn.getAttribute('data-id'));
         const delBtn = e.target.closest('.btn-del-cust');
@@ -3667,7 +3714,6 @@
 
     function openMoveCollectorModal() {
       const penagihOpts = state.data.penagih.map(p => `<option value="${escHtml(p.id)}">${escHtml(p.nama)}</option>`).join('');
-      const desaOpts = state.data.desa.map(d => `<option value="${escHtml(d.id)}">${escHtml(d.nama_desa)}</option>`).join('');
 
       const modalHtml = (
         `<div class="modal-backdrop">` +
@@ -3679,19 +3725,18 @@
             `<form id="move-collector-form">` +
               `<div class="modal-body">` +
                 `<div class="form-group">` +
-                  `<label class="form-label">Filter Pelanggan yang Dipindah</label>` +
-                  `<select id="mc-mode" class="form-control">` +
-                    `<option value="by_penagih">Berdasarkan Penagih Asal</option>` +
-                    `<option value="by_desa">Berdasarkan Desa</option>` +
-                  `</select>` +
-                `</div>` +
-                `<div class="form-group" id="mc-from-penagih-wrap">` +
-                  `<label class="form-label">Dari Tukang Tagih</label>` +
+                  `<label class="form-label">Dari Tukang Tagih Asal</label>` +
                   `<select id="mc-from-penagih" class="form-control">${penagihOpts}</select>` +
                 `</div>` +
-                `<div class="form-group hidden" id="mc-from-desa-wrap">` +
-                  `<label class="form-label">Untuk Desa</label>` +
-                  `<select id="mc-from-desa" class="form-control">${desaOpts}</select>` +
+                `<div class="form-group">` +
+                  `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">` +
+                    `<label class="form-label" style="margin:0;">Pilih Desa yang Dipindah</label>` +
+                    `<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;">` +
+                      `<input type="checkbox" id="mc-check-all-desa" checked />` +
+                      `<span>Semua Desa</span>` +
+                    `</label>` +
+                  `</div>` +
+                  `<div id="mc-desa-list" class="glass-item" style="padding:10px;max-height:170px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;"></div>` +
                 `</div>` +
                 `<div class="form-group">` +
                   `<label class="form-label">Pindah Ke Tukang Tagih Tujuan</label>` +
@@ -3709,40 +3754,76 @@
       );
       openModal(modalHtml);
 
-      const modeEl = document.getElementById('mc-mode');
-      const fromPenWrap = document.getElementById('mc-from-penagih-wrap');
-      const fromDesaWrap = document.getElementById('mc-from-desa-wrap');
       const fromPenEl = document.getElementById('mc-from-penagih');
-      const fromDesaEl = document.getElementById('mc-from-desa');
+      const checkAllEl = document.getElementById('mc-check-all-desa');
+      const desaListEl = document.getElementById('mc-desa-list');
       const toPenEl = document.getElementById('mc-to-penagih');
       const infoEl = document.getElementById('mc-count-info');
 
-      function getMatchedCustomers() {
-        if (modeEl.value === 'by_penagih') {
-          return state.data.pelanggan.filter(c => c.penagih_id === fromPenEl.value);
+      function renderCollectorVillages() {
+        const fromId = fromPenEl.value;
+        const countsByDesa = new Map();
+        for (const c of state.data.pelanggan) {
+          if (c.penagih_id === fromId) {
+            countsByDesa.set(c.desa_id, (countsByDesa.get(c.desa_id) || 0) + 1);
+          }
         }
-        return state.data.pelanggan.filter(c => c.desa_id === fromDesaEl.value);
+        const desaEntries = Array.from(countsByDesa.entries())
+          .map(([desaId, count]) => ({ desaId, nama: getDesaName(desaId), count }))
+          .sort((a, b) => a.nama.localeCompare(b.nama));
+
+        if (desaEntries.length === 0) {
+          desaListEl.innerHTML = '<div style="grid-column:1/-1;font-size:12px;color:var(--text-muted);text-align:center;padding:8px;">Penagih ini belum memiliki pelanggan di desa mana pun.</div>';
+          checkAllEl.checked = false;
+        } else {
+          checkAllEl.checked = true;
+          desaListEl.innerHTML = desaEntries.map(d => (
+            `<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:8px;background:var(--accent-soft);">` +
+              `<input type="checkbox" class="mc-desa-cb" value="${escHtml(d.desaId)}" checked />` +
+              `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(d.nama)} (${d.count})</span>` +
+            `</label>`
+          )).join('');
+        }
+        updateInfo();
+      }
+
+      function getSelectedDesaSet() {
+        const cbs = desaListEl.querySelectorAll('.mc-desa-cb:checked');
+        const set = new Set();
+        cbs.forEach(cb => set.add(cb.value));
+        return set;
+      }
+
+      function getMatchedCustomers() {
+        const fromId = fromPenEl.value;
+        const selectedDesas = getSelectedDesaSet();
+        if (selectedDesas.size === 0) return [];
+        return state.data.pelanggan.filter(c => c.penagih_id === fromId && selectedDesas.has(c.desa_id));
       }
 
       function updateInfo() {
-        const isPen = modeEl.value === 'by_penagih';
-        fromPenWrap.classList.toggle('hidden', !isPen);
-        fromDesaWrap.classList.toggle('hidden', isPen);
+        const allCbs = desaListEl.querySelectorAll('.mc-desa-cb');
+        const checkedCbs = desaListEl.querySelectorAll('.mc-desa-cb:checked');
+        if (allCbs.length > 0) checkAllEl.checked = checkedCbs.length === allCbs.length;
         const list = getMatchedCustomers();
         infoEl.innerHTML = `Jumlah pelanggan yang akan dipindahkan: <strong>${list.length} pelanggan</strong>`;
       }
 
-      updateInfo();
-      modeEl.onchange = updateInfo;
-      fromPenEl.onchange = updateInfo;
-      fromDesaEl.onchange = updateInfo;
+      renderCollectorVillages();
+      fromPenEl.onchange = renderCollectorVillages;
+      checkAllEl.onchange = () => {
+        const checked = checkAllEl.checked;
+        desaListEl.querySelectorAll('.mc-desa-cb').forEach(cb => { cb.checked = checked; });
+        updateInfo();
+      };
+      desaListEl.onchange = updateInfo;
       document.getElementById('mc-batal').onclick = closeModal;
 
       document.getElementById('move-collector-form').onsubmit = async (e) => {
         e.preventDefault();
         const targets = getMatchedCustomers();
         if (targets.length === 0) {
-          showToast('Tidak ada pelanggan yang cocok untuk dipindahkan.', 'warning');
+          showToast('Pilih minimal 1 desa yang memiliki pelanggan.', 'warning');
           return;
         }
         const btn = document.getElementById('mc-simpan');
@@ -3752,14 +3833,18 @@
 
         try {
           if (!IS_PREVIEW && state.supabase) {
-            const { error } = await state.supabase
-              .from('pelanggan')
-              .update({ penagih_id: newPenagihId })
-              .in('id', ids);
-            if (error) throw error;
+            for (let i = 0; i < ids.length; i += 150) {
+              const chunk = ids.slice(i, i + 150);
+              const { error } = await state.supabase
+                .from('pelanggan')
+                .update({ penagih_id: newPenagihId })
+                .in('id', chunk);
+              if (error) throw error;
+            }
           }
+          const idSet = new Set(ids);
           state.data.pelanggan.forEach(c => {
-            if (ids.includes(c.id)) c.penagih_id = newPenagihId;
+            if (idSet.has(c.id)) c.penagih_id = newPenagihId;
           });
           invalidateIndexes();
           closeModal();
@@ -3789,10 +3874,14 @@
                 `Kolom: <code>ID_Pelanggan</code>, <code>Nama_Pelanggan</code>, <code>Desa</code>, <code>Dusun</code>, <code>Nomor_HP</code>, <code>Patokan</code>, <code>Status_Aktif</code>, <code>Awal_Pasang</code>, <code>Mulai_Tagihan</code>, <code>Nama_Kolektor</code>, <code>Total_Tunggakan</code>, <code>Keterangan</code> (nominal tarif), <code>Jumlah_TV</code>.<br>` +
                 `Desa, Dusun, dan Kolektor yang belum terdaftar akan otomatis dibuat saat import.` +
               `</div>` +
-              `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">` +
+              `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">` +
                 `<button type="button" id="btn-dl-template" class="btn btn-soft btn-sm">Download Template Excel (.xlsx)</button>` +
                 `<input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="form-control" style="flex:1;min-width:200px;" />` +
               `</div>` +
+              `<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;margin-bottom:12px;cursor:pointer;">` +
+                `<input type="checkbox" id="imp-update-existing" checked />` +
+                `<span>Perbarui data (termasuk Awal Pasang) jika ID_Pelanggan sudah terdaftar</span>` +
+              `</label>` +
               `<div id="import-preview-area" class="empty-state">Pilih file Excel / CSV untuk melihat pratinjau data.</div>` +
             `</div>` +
             `<div class="modal-footer">` +
@@ -3850,6 +3939,9 @@
       };
 
       function normalizeAwalPasang(val) {
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          return `${String(val.getDate()).padStart(2, '0')}/${String(val.getMonth() + 1).padStart(2, '0')}/${val.getFullYear()}`;
+        }
         if (typeof val === 'number' && window.XLSX && XLSX.SSF) {
           const d = XLSX.SSF.parse_date_code(val);
           if (d && d.y && d.m && d.d) {
@@ -3889,6 +3981,35 @@
         return { jenisTarif, nominal: hitungTarif(jenisTarif, tv) };
       }
 
+      let lastSheetName = '';
+      function renderImportPreview() {
+        if (!parsedRows.length && !lastSheetName) return;
+        const updateExisting = document.getElementById('imp-update-existing')?.checked ?? true;
+        const activeRows = updateExisting ? parsedRows : parsedRows.filter(r => !r.existingId);
+        const countNew = activeRows.filter(r => !r.existingId).length;
+        const countUpd = activeRows.filter(r => !!r.existingId).length;
+
+        const area = document.getElementById('import-preview-area');
+        if (activeRows.length === 0) {
+          area.innerHTML = '<div class="empty-state">Tidak ditemukan baris yang akan diproses (pastikan ada sheet Pelanggan dengan kolom Nama_Pelanggan & Desa).</div>';
+          document.getElementById('imp-proses').disabled = true;
+          return;
+        }
+        area.innerHTML = (
+          `<div style="margin-bottom:8px;font-weight:700;font-size:12.5px;">Sheet: ${escHtml(lastSheetName)} • Baru: ${countNew} • Perbarui: ${countUpd}</div>` +
+          `<div class="table-wrap" style="max-height:250px;">` +
+            `<table><thead><tr><th>ID</th><th>Nama</th><th>Desa / Dusun</th><th>No HP</th><th>TV</th><th>Tarif</th><th>Awal Pasang</th><th>Mulai</th><th>Kolektor</th><th>Status</th></tr></thead>` +
+            `<tbody>${activeRows.slice(0, 30).map(r => (
+              `<tr><td>${escHtml(r.kode || '(Auto)')}${r.existingId ? ' <span class="badge badge-info">Update</span>' : ''}</td><td>${escHtml(r.nama)}</td><td>${escHtml(r.desa)} / ${escHtml(r.dusun)}</td><td>${escHtml(r.wa)}</td>` +
+              `<td>${r.tv}</td><td>${r.jenisTarif === 'lama' ? 'Lama' : 'Baru'} (${formatRp(r.nominal)})</td><td>${escHtml(r.awalPasang || '-')}</td><td>${escHtml(r.mulai)}</td><td>${escHtml(r.penagihNama || '-')}</td><td>${r.aktif ? 'Aktif' : 'Non-Aktif'}</td></tr>`
+            )).join('')}</tbody></table>` +
+          `</div>`
+        );
+        document.getElementById('imp-proses').disabled = false;
+      }
+
+      document.getElementById('imp-update-existing').onchange = renderImportPreview;
+
       document.getElementById('import-file-input').onchange = (e) => {
         const file = e.target.files?.[0];
         if (!file || !window.XLSX) return;
@@ -3899,17 +4020,23 @@
             const targetSheetName =
               wb.SheetNames.find(n => n.trim().toLowerCase() === 'pelanggan') ||
               wb.SheetNames[0];
+            lastSheetName = targetSheetName;
             const sheet = wb.Sheets[targetSheetName];
             const rawJson = XLSX.utils.sheet_to_json(sheet, { defval: '' });
 
-            const existingCodes = new Set(
-              state.data.pelanggan.map(c => String(c.kode_pelanggan || '').trim().toLowerCase()).filter(Boolean)
-            );
+            const existingByCode = new Map();
+            state.data.pelanggan.forEach(c => {
+              const k = String(c.kode_pelanggan || '').trim().toLowerCase();
+              if (k) existingByCode.set(k, c);
+            });
             const seenInFile = new Set();
 
             parsedRows = rawJson.map(r => {
               const lowerMap = {};
-              Object.keys(r).forEach(k => { lowerMap[k.trim().toLowerCase()] = r[k]; });
+              Object.keys(r).forEach(k => {
+                const normKey = k.trim().toLowerCase().replace(/[\s_-]+/g, '_');
+                lowerMap[normKey] = r[k];
+              });
 
               const kode = String(lowerMap.id_pelanggan ?? lowerMap.kode_pelanggan ?? '').trim();
               const nama = String(lowerMap.nama_pelanggan ?? lowerMap.nama ?? '').trim();
@@ -3927,40 +4054,27 @@
                 tv
               );
 
-              const awalPasang = normalizeAwalPasang(lowerMap.awal_pasang);
-              const mulai = normalizeMulaiTagihan(lowerMap.mulai_tagihan);
+              const awalPasang = normalizeAwalPasang(
+                lowerMap.awal_pasang ?? lowerMap.awalpasang ?? lowerMap.tgl_pasang ?? lowerMap.tanggal_pasang
+              );
+              const mulai = normalizeMulaiTagihan(lowerMap.mulai_tagihan ?? lowerMap.mulaitagihan);
               const penagihNama = String(lowerMap.nama_kolektor ?? lowerMap.penagih ?? '').trim();
               const statusRaw = String(lowerMap.status_aktif ?? 'aktif').trim().toLowerCase();
               const aktif = !(statusRaw === 'false' || statusRaw === '0' || statusRaw.includes('non') || statusRaw.includes('tidak'));
 
-              return { kode, nama, desa, dusun, wa, patokan, tv, jenisTarif, nominal, awalPasang, mulai, penagihNama, aktif };
+              const existingCust = kode ? existingByCode.get(kode.toLowerCase()) || null : null;
+              return { kode, nama, desa, dusun, wa, patokan, tv, jenisTarif, nominal, awalPasang, mulai, penagihNama, aktif, existingId: existingCust?.id || null };
             }).filter(r => {
               if (!r.nama || !r.desa) return false;
               if (r.kode) {
                 const kLow = r.kode.toLowerCase();
-                if (existingCodes.has(kLow) || seenInFile.has(kLow)) return false;
+                if (seenInFile.has(kLow)) return false;
                 seenInFile.add(kLow);
               }
               return true;
             });
 
-            const area = document.getElementById('import-preview-area');
-            if (parsedRows.length === 0) {
-              area.innerHTML = '<div class="empty-state">Tidak ditemukan baris baru yang valid (pastikan ada sheet Pelanggan dengan kolom Nama_Pelanggan & Desa, serta ID_Pelanggan belum terdaftar).</div>';
-              document.getElementById('imp-proses').disabled = true;
-              return;
-            }
-            area.innerHTML = (
-              `<div style="margin-bottom:8px;font-weight:700;font-size:12.5px;">Sheet: ${escHtml(targetSheetName)} • Siap diimport: ${parsedRows.length} baris pelanggan</div>` +
-              `<div class="table-wrap" style="max-height:250px;">` +
-                `<table><thead><tr><th>ID</th><th>Nama</th><th>Desa / Dusun</th><th>No HP</th><th>TV</th><th>Tarif</th><th>Mulai</th><th>Kolektor</th><th>Status</th></tr></thead>` +
-                `<tbody>${parsedRows.slice(0, 30).map(r => (
-                  `<tr><td>${escHtml(r.kode || '(Auto)')}</td><td>${escHtml(r.nama)}</td><td>${escHtml(r.desa)} / ${escHtml(r.dusun)}</td><td>${escHtml(r.wa)}</td>` +
-                  `<td>${r.tv}</td><td>${r.jenisTarif === 'lama' ? 'Lama' : 'Baru'} (${formatRp(r.nominal)})</td><td>${escHtml(r.mulai)}</td><td>${escHtml(r.penagihNama || '-')}</td><td>${r.aktif ? 'Aktif' : 'Non-Aktif'}</td></tr>`
-                )).join('')}</tbody></table>` +
-              `</div>`
-            );
-            document.getElementById('imp-proses').disabled = false;
+            renderImportPreview();
           } catch (err) {
             showToast('Gagal membaca file Excel: ' + (err.message || ''), 'error');
           }
@@ -3969,7 +4083,9 @@
       };
 
       document.getElementById('imp-proses').onclick = async () => {
-        if (parsedRows.length === 0) return;
+        const updateExisting = document.getElementById('imp-update-existing')?.checked ?? true;
+        const rowsToProcess = updateExisting ? parsedRows : parsedRows.filter(r => !r.existingId);
+        if (rowsToProcess.length === 0) return;
         const btn = document.getElementById('imp-proses');
         btn.disabled = true;
 
@@ -3978,6 +4094,7 @@
           const newDesas = [];
           const newDusuns = [];
           const newCusts = [];
+          const updCusts = [];
           let seq = state.data.pelanggan.length + 1;
 
           const usedUsernames = new Set(
@@ -3995,7 +4112,7 @@
             return cand;
           }
 
-          for (const r of parsedRows) {
+          for (const r of rowsToProcess) {
             let penagihObj = null;
             if (r.penagihNama && r.penagihNama !== '-') {
               penagihObj =
@@ -4037,8 +4154,8 @@
             const penagihId = penagihObj?.id || desaObj.default_penagih_id || state.data.penagih[0]?.id || null;
             const autoKode = `PLG-${String(seq++).padStart(4, '0')}`;
 
-            newCusts.push({
-              id: uid(),
+            const custPayload = {
+              id: r.existingId || uid(),
               kode_pelanggan: r.kode || autoKode,
               nama_pelanggan: r.nama,
               desa_id: desaObj.id,
@@ -4052,7 +4169,13 @@
               mulai_tagihan: r.mulai,
               penagih_id: penagihId,
               status_aktif: r.aktif
-            });
+            };
+
+            if (r.existingId) {
+              updCusts.push(custPayload);
+            } else {
+              newCusts.push(custPayload);
+            }
           }
 
           if (!IS_PREVIEW && state.supabase) {
@@ -4073,17 +4196,26 @@
               const { error } = await state.supabase.from('pelanggan').insert(chunk);
               if (error) throw error;
             }
+            for (let i = 0; i < updCusts.length; i += 200) {
+              const chunk = updCusts.slice(i, i + 200);
+              const { error } = await state.supabase.from('pelanggan').upsert(chunk, { onConflict: 'id' });
+              if (error) throw error;
+            }
           }
 
           state.data.penagih.push(...newPenagihs);
           state.data.desa.push(...newDesas);
           state.data.dusun.push(...newDusuns);
           state.data.pelanggan.push(...newCusts);
+          for (const u of updCusts) {
+            const idx = state.data.pelanggan.findIndex(c => c.id === u.id);
+            if (idx >= 0) state.data.pelanggan[idx] = { ...state.data.pelanggan[idx], ...u };
+          }
           invalidateIndexes();
           closeModal();
           showToast(
-            `${newCusts.length} pelanggan berhasil diimport!` +
-            (newPenagihs.length ? ` (${newPenagihs.length} kolektor baru ditambahkan, password default: 123)` : ''),
+            `Import selesai! Baru: ${newCusts.length}, Diperbarui: ${updCusts.length}` +
+            (newPenagihs.length ? ` (${newPenagihs.length} kolektor baru, password: 123)` : ''),
             'success'
           );
           renderApp();
@@ -4200,25 +4332,16 @@
           `<div class="glass-card card-panel">` +
             `<div class="panel-header">` +
               `<h3 class="panel-title">Pengaturan Struk & Printer Bluetooth 58mm</h3>` +
-              `<button type="button" id="btn-test-printer-set" class="btn btn-soft btn-sm">Hubungkan Printer 58mm</button>` +
+              `<div class="btn-group">` +
+                `<button type="button" id="btn-open-struk-editor" class="btn btn-primary btn-sm">Ganti Tulisan Struk Lengkap</button>` +
+                `<button type="button" id="btn-test-printer-set" class="btn btn-soft btn-sm">Hubungkan Printer 58mm</button>` +
+              `</div>` +
             `</div>` +
-            `<form id="settings-struk-form">` +
-              `<div class="form-row-2">` +
-                `<div class="form-group">` +
-                  `<label class="form-label">Nama Usaha (Header Struk)</label>` +
-                  `<input id="set-usaha" type="text" class="form-control" value="${escHtml(cfg.nama_usaha || 'PESONA TV')}" required />` +
-                `</div>` +
-                `<div class="form-group">` +
-                  `<label class="form-label">Alamat di Struk</label>` +
-                  `<input id="set-subjudul" type="text" class="form-control" value="${escHtml(cfg.subjudul_struk || 'JL. TIKUNGAN MESRAH KARANG LOAR')}" />` +
-                `</div>` +
-              `</div>` +
-              `<div class="form-group">` +
-                `<label class="form-label">No. Layanan PESONA TV (Footer Struk)</label>` +
-                `<input id="set-footer" type="text" class="form-control" value="${escHtml(cfg.footer_struk || '081931535559/082132627205')}" />` +
-              `</div>` +
-              `<button type="submit" id="btn-save-struk" class="btn btn-primary btn-sm">Simpan Pengaturan Struk</button>` +
-            `</form>` +
+            `<div class="info-callout" style="font-size:12.5px;">` +
+              `<strong>Teks Struk Aktif Saat Ini:</strong><br>` +
+              `Atas: <strong>${escHtml(parseReceiptSettings().usaha)}</strong> • ${escHtml(parseReceiptSettings().alamatUsaha)}<br>` +
+              `Status: <strong>${escHtml(parseReceiptSettings().statusLunas || '-')}</strong> • Layanan: <strong>${escHtml(parseReceiptSettings().labelLayanan)} ${escHtml(parseReceiptSettings().noLayanan)}</strong>` +
+            `</div>` +
           `</div>` +
         `</div>`
       );
@@ -4243,27 +4366,147 @@
       });
 
       document.getElementById('btn-test-printer-set').onclick = () => connectBluetoothPrinter();
+      document.getElementById('btn-open-struk-editor').onclick = () => openStrukEditorModal();
+    }
 
-      document.getElementById('settings-struk-form').onsubmit = async (e) => {
+    function openStrukEditorModal() {
+      const rs = parseReceiptSettings();
+      const modalHtml = (
+        `<div class="modal-backdrop">` +
+          `<div class="glass-strong modal-box wide">` +
+            `<div class="modal-header">` +
+              `<h3>Ganti Tulisan Struk Lengkap (Atas s/d Bawah)</h3>` +
+              `<button type="button" class="icon-btn" id="modal-close-btn" style="width:32px;height:32px;">✕</button>` +
+            `</div>` +
+            `<form id="struk-editor-form">` +
+              `<div class="modal-body">` +
+                `<div class="form-row-2">` +
+                  `<div>` +
+                    `<div class="form-group">` +
+                      `<label class="form-label">1. Judul Paling Atas Struk <span class="req-star">*</span></label>` +
+                      `<input id="se-usaha" type="text" class="form-control" value="${escHtml(rs.usaha)}" required />` +
+                    `</div>` +
+                    `<div class="form-group">` +
+                      `<label class="form-label">2. Alamat (Baris Header 2)</label>` +
+                      `<input id="se-alamat" type="text" class="form-control" value="${escHtml(rs.alamatUsaha)}" />` +
+                    `</div>` +
+                    `<div class="form-group">` +
+                      `<label class="form-label">3. Header Tambahan (Opsional)</label>` +
+                      `<input id="se-header-extra" type="text" class="form-control" placeholder="Kosongkan jika tidak perlu" value="${escHtml(rs.headerTambahan)}" />` +
+                    `</div>` +
+                    `<div class="form-group">` +
+                      `<label class="form-label">4. Tulisan Status Lunas</label>` +
+                      `<input id="se-lunas" type="text" class="form-control" value="${escHtml(rs.statusLunas)}" />` +
+                    `</div>` +
+                    `<div class="form-group">` +
+                      `<label class="form-label">5. Label Nomor Layanan</label>` +
+                      `<input id="se-label-layanan" type="text" class="form-control" value="${escHtml(rs.labelLayanan)}" />` +
+                    `</div>` +
+                    `<div class="form-group">` +
+                      `<label class="form-label">6. Nomor Layanan (Paling Bawah)</label>` +
+                      `<input id="se-no-layanan" type="text" class="form-control" value="${escHtml(rs.noLayanan)}" />` +
+                    `</div>` +
+                    `<div class="form-group">` +
+                      `<label class="form-label">7. Catatan Tambahan Bawah (Opsional)</label>` +
+                      `<input id="se-catatan-bawah" type="text" class="form-control" placeholder="Kosongkan jika tidak perlu" value="${escHtml(rs.catatanBawah)}" />` +
+                    `</div>` +
+                  `</div>` +
+                  `<div>` +
+                    `<div class="form-label" style="margin-bottom:6px;">Pratinjau Struk 58mm</div>` +
+                    `<div id="se-preview" class="receipt-paper"></div>` +
+                  `</div>` +
+                `</div>` +
+              `</div>` +
+              `<div class="modal-footer">` +
+                `<button type="button" id="se-reset" class="btn btn-outline btn-sm">Reset Default</button>` +
+                `<button type="button" id="se-batal" class="btn btn-outline btn-sm">Batal</button>` +
+                `<button type="submit" id="se-simpan" class="btn btn-primary btn-sm">Simpan Tulisan Struk</button>` +
+              `</div>` +
+            `</form>` +
+          `</div>` +
+        `</div>`
+      );
+      openModal(modalHtml);
+
+      const fUsaha = document.getElementById('se-usaha');
+      const fAlamat = document.getElementById('se-alamat');
+      const fExtra = document.getElementById('se-header-extra');
+      const fLunas = document.getElementById('se-lunas');
+      const fLabelLay = document.getElementById('se-label-layanan');
+      const fNoLay = document.getElementById('se-no-layanan');
+      const fCat = document.getElementById('se-catatan-bawah');
+      const prevEl = document.getElementById('se-preview');
+
+      function updateStrukPreview() {
+        const line = '--------------------------------';
+        const lines = [padCenter((fUsaha.value || 'PESONA TV').toUpperCase())];
+        if (fAlamat.value.trim()) lines.push(padCenter(fAlamat.value.trim()));
+        if (fExtra.value.trim()) lines.push(padCenter(fExtra.value.trim()));
+        lines.push(
+          line,
+          padBetween('No. Nota', 'TRX-20261207-0001'),
+          padBetween('Nama', 'CONTOH PELANGGAN'),
+          padBetween('Awal Pasang', '15/09/2018'),
+          padBetween('TOTAL BAYAR', 'Rp 35.000'),
+          line
+        );
+        if (fLunas.value.trim()) lines.push(padCenter(fLunas.value.trim()), line);
+        if (fLabelLay.value.trim()) lines.push(padCenter(fLabelLay.value.trim()));
+        if (fNoLay.value.trim()) lines.push(padCenter(fNoLay.value.trim()));
+        if (fCat.value.trim()) lines.push(padCenter(fCat.value.trim()));
+        prevEl.textContent = lines.join('\n');
+      }
+
+      updateStrukPreview();
+      [fUsaha, fAlamat, fExtra, fLunas, fLabelLay, fNoLay, fCat].forEach(el => {
+        el.oninput = updateStrukPreview;
+      });
+
+      document.getElementById('se-reset').onclick = () => {
+        fUsaha.value = 'PESONA TV';
+        fAlamat.value = 'JL. TIKUNGAN MESRAH KARANG LOAR';
+        fExtra.value = '';
+        fLunas.value = '[ *** LUNAS *** ]';
+        fLabelLay.value = 'No. Layanan PESONA TV:';
+        fNoLay.value = '081931535559/082132627205';
+        fCat.value = '';
+        updateStrukPreview();
+      };
+      document.getElementById('se-batal').onclick = closeModal;
+
+      document.getElementById('struk-editor-form').onsubmit = async (e) => {
         e.preventDefault();
-        const btn = document.getElementById('btn-save-struk');
+        const btn = document.getElementById('se-simpan');
         btn.disabled = true;
+
+        const alamat = fAlamat.value.trim();
+        const extra = fExtra.value.trim();
         const updated = {
           id: 1,
-          nama_usaha: document.getElementById('set-usaha').value.trim() || 'PESONA TV',
-          subjudul_struk: document.getElementById('set-subjudul').value.trim(),
-          footer_struk: document.getElementById('set-footer').value.trim()
+          nama_usaha: fUsaha.value.trim() || 'PESONA TV',
+          subjudul_struk: extra ? `${alamat}\n${extra}` : alamat,
+          footer_struk: JSON.stringify({
+            alamatUsaha: alamat,
+            headerTambahan: extra,
+            statusLunas: fLunas.value.trim(),
+            labelLayanan: fLabelLay.value.trim(),
+            noLayanan: fNoLay.value.trim(),
+            catatanBawah: fCat.value.trim()
+          })
         };
+
         try {
           if (!IS_PREVIEW && state.supabase) {
             const { error } = await state.supabase.from('pengaturan').upsert(updated);
             if (error) throw error;
           }
           state.data.pengaturan = updated;
-          showToast('Pengaturan struk disimpan', 'success');
-          renderNavigation();
+          invalidateIndexes();
+          closeModal();
+          showToast('Tulisan struk lengkap berhasil disimpan!', 'success');
+          renderApp();
         } catch (err) {
-          showToast('Gagal menyimpan pengaturan: ' + (err.message || ''), 'error');
+          showToast('Gagal menyimpan pengaturan struk: ' + (err.message || ''), 'error');
         } finally {
           btn.disabled = false;
         }
