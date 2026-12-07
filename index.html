@@ -1916,8 +1916,22 @@
         const dName = desaMap.get(c.desa_id)?.nama_desa || '';
         const duName = dusunMap.get(c.dusun_id)?.nama_dusun || '';
         c._searchHay = `${c.nama_pelanggan || ''} ${c.kode_pelanggan || ''} ${c.no_wa || ''} ${c.patokan || ''} ${dName} ${duName}`.toLowerCase();
+        c._sortDesa = dName.toUpperCase();
+        c._sortDusun = (duName === '-' ? '' : duName).toUpperCase();
+        const codeMatch = String(c.kode_pelanggan || '').trim().match(/(\d+)$/);
+        c._sortKodeNum = codeMatch ? parseInt(codeMatch[1], 10) : Number.MAX_SAFE_INTEGER;
         pelangganMap.set(c.id, c);
       }
+
+      // Urutkan pelanggan berdasarkan kedekatan wilayah: Desa -> Dusun -> Urutan ID Pelanggan (bukan abjad nama)
+      state.data.pelanggan.sort((a, b) => {
+        if (a._sortDesa !== b._sortDesa) return a._sortDesa < b._sortDesa ? -1 : 1;
+        if (a._sortDusun !== b._sortDusun) return a._sortDusun < b._sortDusun ? -1 : 1;
+        if (a._sortKodeNum !== b._sortKodeNum) return a._sortKodeNum - b._sortKodeNum;
+        const ka = String(a.kode_pelanggan || '');
+        const kb = String(b.kode_pelanggan || '');
+        return ka < kb ? -1 : (ka > kb ? 1 : 0);
+      });
 
       const pembayaranMap = new Map();
       for (const pay of state.data.pembayaran) pembayaranMap.set(pay.id, pay);
